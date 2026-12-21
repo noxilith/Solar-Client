@@ -1,0 +1,5 @@
+/target
+/gen
+.astralis/
+.env
+/ui/bg.jpg

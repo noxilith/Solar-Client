@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Solar Client</title>
+  <link rel="icon" href="logo.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><img class="logo" src="logo.svg" alt="" />Solar Client</div>
+    <span class="crumb-sep">/</span>
+    <span id="crumb" class="crumb">Launchpad</span>
+    <div class="spacer"></div>
+    <button id="account-chip" class="account" data-goto="accounts">
+      <span class="avatar">
+        <svg id="avatar-icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+        <canvas id="avatar-head" class="head hidden" width="8" height="8"></canvas>
+      </span>
+      <span id="account-name">Login</span>
+    </button>
+  </header>
+
+  <div class="shell">
+    <nav class="rail">
+      <button class="rail-btn active" data-tab="play" data-title="Launchpad" title="Launchpad">
+        <svg viewBox="0 0 24 24"><path d="M12 2c3 2 5 5.5 5 9.5 0 1.6-.4 3-1 4.5H8c-.6-1.500-1-2.900-1-4.500C7 7.500 9 4 12 2z"/><circle cx="12" cy="9.500" r="1.800"/><path d="M8 16l-3 3 .5-4.500L7 13M16 16l3 3-.5-4.500L17 13M10 19.500c0 1 .9 2.500 2 2.500s2-1.500 2-2.500"/></svg>
+      </button>
+      <button class="rail-btn" data-tab="versions" data-title="Versions" title="Versions">
+        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.500l9 5 9-5M3 16.500l9 5 9-5"/></svg>
+      </button>
+      <button class="rail-btn" data-tab="accounts" data-title="Accounts" title="Accounts">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>
+      </button>
+      <div class="rail-spacer"></div>
+      <button class="rail-btn" data-tab="settings" data-title="Settings" title="Settings">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.100a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg>
+      </button>
+    </nav>
+
+    <main>
+      <!-- Launchpad -->
+      <section id="tab-play" class="tab active">
+        <h3 id="greeting" class="greeting">The Sun Is Up, Astronaut</h3>
+
+        <div class="hero">
+          <button id="hero-settings" class="hero-gear" data-goto="settings" title="Settings">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg>
+          </button>
+
+          <div class="launch-wrap">
+            <button id="launch" class="launch" disabled>
+              <span class="launch-title">LAUNCH GAME</span>
+              <span class="launch-sub"><img class="mini-logo" src="logo.svg" alt="" /><span id="launch-sub">Loading versions…</span></span>
+              <span id="launch-caret" class="caret" data-goto="versions" title="Change version">▾</span>
+            </button>
+            <div id="progress" class="progress hidden">
+              <div class="track"><div id="bar" class="fill"></div></div>
+              <p id="progress-text"></p>
+            </div>
+            <p id="launch-error" class="error"></p>
+          </div>
+        </div>
+
+        <pre id="log" class="log hidden"></pre>
+
+        <div class="instances">
+          <div class="instances-head">
+            <h3>Instances</h3>
+            <button class="ghost" disabled title="Coming soon">+ New instance</button>
+          </div>
+          <div class="instance-grid">
+            <div class="instance-empty">No instances yet. They will show up here.</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Versions -->
+      <section id="tab-versions" class="tab">
+        <header class="bar">
+          <h2>Versions</h2>
+          <input id="search" type="search" placeholder="Search versions…" />
+          <label class="chip"><input id="f-snapshot" type="checkbox" /> Snapshots</label>
+          <label class="chip"><input id="f-old" type="checkbox" /> Old beta/alpha</label>
+          <button id="refresh" class="ghost">Refresh</button>
+        </header>
+        <p id="latest" class="muted"></p>
+        <div id="status" class="status"></div>
+        <ul id="version-list" class="list"></ul>
+      </section>
+
+      <!-- Accounts -->
+      <section id="tab-accounts" class="tab scroll">
+        <h2>Accounts</h2>
+
+        <div id="acct-in" class="card hidden">
+          <div class="profile">
+            <canvas id="profile-head" class="head big" width="8" height="8"></canvas>
+            <div>
+              <div id="profile-name" class="profile-name"></div>
+              <div id="profile-uuid" class="muted mono"></div>
+            </div>
+          </div>
+          <button id="ms-logout" class="ghost">Log out</button>
+        </div>
+
+        <div id="acct-out" class="card">
+          <h4>Microsoft account</h4>
+          <p class="muted">Log in to play on online servers with your own skin.</p>
+
+          <div id="acct-login">
+            <button id="ms-login" class="primary-sm">Log in with Microsoft</button>
+            <button id="show-setup" class="link">Azure client ID</button>
+          </div>
+
+          <div id="acct-setup" class="hidden">
+            <p class="muted">Solar Client needs its own Azure app to sign you in. Register one at
+              <a href="#" data-url="https://portal.azure.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade">portal.azure.com</a>:
+              account type <b>Personal Microsoft accounts</b>, and under Authentication turn on <b>Allow public client flows</b>.
+              Then paste the Application (client) ID here. Mojang must also approve the app:
+              <a href="#" data-url="https://aka.ms/AppRegInfo">aka.ms/AppRegInfo</a>.</p>
+            <label class="field">Application (client) ID
+              <input id="client-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false" />
+            </label>
+            <button id="save-client" class="ghost">Save</button>
+          </div>
+
+          <div id="acct-code" class="hidden">
+            <p class="muted">Open the page below and enter this code:</p>
+            <div id="user-code" class="user-code"></div>
+            <p><a id="verify-link" href="#"></a></p>
+            <p class="muted">Waiting for you to sign in…</p>
+            <button id="cancel-login" class="ghost">Cancel</button>
+          </div>
+
+          <p id="acct-error" class="error"></p>
+        </div>
+
+        <div id="acct-offline" class="card">
+          <h4>Offline play</h4>
+          <label class="field">Offline username
+            <input id="username" type="text" maxlength="16" value="Player" />
+          </label>
+          <p class="muted">Used when you are not logged in. Singleplayer and offline-mode servers only.</p>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section id="tab-settings" class="tab">
+        <h2>Settings</h2>
+        <div class="card">
+          <label class="field">Memory
+            <select id="memory">
+              <option value="2048">2 GB</option>
+              <option value="4096">4 GB</option>
+              <option value="6144">6 GB</option>
+              <option value="8192">8 GB</option>
+            </select>
+          </label>
+          <p class="muted">Java path and game directory coming soon.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+[package]
+name = "solar-client"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+anyhow = "1.0.105"
+base64 = "0.23.1"
+dirs = "7.0.0"
+md5 = "0.8.1"
+open = "5.4.5"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+sha1 = "0.11.0"
+tauri = "2"
+ureq = { version = "3.6.0", features = ["json"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+
+[build-dependencies]
+tauri-build = "2"
