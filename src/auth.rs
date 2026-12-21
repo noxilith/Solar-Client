@@ -36,6 +36,7 @@ struct Session {
     expires_at: u64,
     refresh_token: String,
     skin_url: Option<String>,
+    variant: String,
 }
 
 static SESSION: Mutex<Option<Session>> = Mutex::new(None);
@@ -48,6 +49,17 @@ pub struct AccountInfo {
     pub uuid: String,
     /// Full skin PNG, base64. The UI crops the head out of it.
     pub skin_png: Option<String>,
+    /// "classic" (wide arms) or "slim"
+    pub variant: String,
+}
+
+/// An account in the switcher.
+#[derive(Clone, Serialize)]
+pub struct AccountSummary {
+    pub name: String,
+    pub uuid: String,
+    pub skin_png: Option<String>,
+    pub active: bool,
 }
 
 #[derive(Serialize)]
@@ -79,15 +91,25 @@ fn account_path() -> Result<PathBuf> {
     Ok(data_root()?.join("account.json"))
 }
 
+/// Client ID embedded at build time (see build.rs), if this build has one.
+pub fn builtin_client_id() -> Option<&'static str> {
+    option_env!("SOLAR_MS_BUILTIN").filter(|k| !k.is_empty())
+}
+
+/// Order: environment, the player's saved ID, then the one built into this version.
 pub fn client_id() -> Option<String> {
     if let Ok(id) = std::env::var("SOLAR_MS_CLIENT_ID") {
         if !id.trim().is_empty() {
             return Some(id.trim().to_string());
         }
     }
-    let cfg: Config = serde_json::from_slice(&fs::read(config_path().ok()?).ok()?).ok()?;
-    let id = cfg.ms_client_id.trim().to_string();
-    (!id.is_empty()).then_some(id)
+    let saved = config_path()
+        .ok()
+        .and_then(|p| fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<Config>(&b).ok())
+        .map(|c| c.ms_client_id.trim().to_string())
+        .filter(|id| !id.is_empty());
+    saved.or_else(|| builtin_client_id().map(String::from))
 }
 
 pub fn set_client_id(id: &str) -> Result<()> {
@@ -102,21 +124,54 @@ pub fn set_client_id(id: &str) -> Result<()> {
     Ok(())
 }
 
-fn save_refresh_token(token: &str) -> Result<()> {
-    let path = account_path()?;
+#[derive(Serialize, Deserialize, Clone)]
+struct Stored {
+    uuid: String,
+    name: String,
+    refresh_token: String,
+    #[serde(default)]
+    skin_png: Option<String>,
+}
+
+#[derive(Serialize, Deserialize, Default)]
+struct Store {
+    active: Option<String>,
+    accounts: Vec<Stored>,
+}
+
+fn store_path() -> Result<PathBuf> {
+    Ok(data_root()?.join("accounts.json"))
+}
+
+fn load_store() -> Store {
+    if let Some(s) = store_path().ok().and_then(|p| fs::read(p).ok()).and_then(|b| serde_json::from_slice::<Store>(&b).ok()) {
+        return s;
+    }
+    // Older versions kept one bare refresh token; adopt it (its name/uuid are filled in at login).
+    let old: Option<String> = account_path()
+        .ok()
+        .and_then(|p| fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<Value>(&b).ok())
+        .and_then(|v| v.get("refresh_token")?.as_str().map(String::from));
+    match old {
+        Some(t) => Store { active: Some(String::new()), accounts: vec![Stored { uuid: String::new(), name: String::new(), refresh_token: t, skin_png: None }] },
+        None => Store::default(),
+    }
+}
+
+fn save_store(st: &Store) -> Result<()> {
+    let path = store_path()?;
     fs::create_dir_all(path.parent().unwrap())?;
-    fs::write(&path, serde_json::to_vec(&json!({ "refresh_token": token }))?)?;
+    fs::write(&path, serde_json::to_vec(st)?)?;
     #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         fs::set_permissions(&path, fs::Permissions::from_mode(0o600))?;
     }
+    if let Ok(old) = account_path() {
+        let _ = fs::remove_file(old);
+    }
     Ok(())
-}
-
-fn load_refresh_token() -> Option<String> {
-    let v: Value = serde_json::from_slice(&fs::read(account_path().ok()?).ok()?).ok()?;
-    v.get("refresh_token")?.as_str().map(String::from)
 }
 
 // --------------------------------------------------------------------- http
@@ -125,7 +180,7 @@ fn http() -> ureq::Agent {
     ureq::Agent::new_with_config(ureq::config::Config::builder().http_status_as_error(false).build())
 }
 
-fn enc(s: &str) -> String {
+pub(crate) fn enc(s: &str) -> String {
     s.bytes()
         .map(|b| match b {
             b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => (b as char).to_string(),
@@ -243,11 +298,9 @@ fn minecraft_session(agent: &ureq::Agent, ms_access: &str, refresh_token: String
     if st != 200 {
         bail!("Could not read the Minecraft profile (HTTP {st})");
     }
-    let skin_url = profile["skins"]
-        .as_array()
-        .and_then(|s| s.iter().find(|x| x["state"] == "ACTIVE").or_else(|| s.first()))
-        .and_then(|s| s["url"].as_str())
-        .map(String::from);
+    let active_skin = profile["skins"].as_array().and_then(|s| s.iter().find(|x| x["state"] == "ACTIVE").or_else(|| s.first()));
+    let skin_url = active_skin.and_then(|s| s["url"].as_str()).map(String::from);
+    let variant = if active_skin.and_then(|s| s["variant"].as_str()) == Some("SLIM") { "slim" } else { "classic" }.to_string();
 
     Ok(Session {
         name: profile["name"].as_str().ok_or_else(|| anyhow!("profile has no name"))?.to_string(),
@@ -256,6 +309,7 @@ fn minecraft_session(agent: &ureq::Agent, ms_access: &str, refresh_token: String
         expires_at: now() + expires_in,
         refresh_token,
         skin_url,
+        variant,
     })
 }
 
@@ -291,30 +345,77 @@ fn info(agent: &ureq::Agent, s: &Session) -> AccountInfo {
         let bytes = agent.get(u).call().ok()?.body_mut().read_to_vec().ok()?;
         Some(B64.encode(bytes))
     });
-    AccountInfo { name: s.name.clone(), uuid: s.uuid.clone(), skin_png }
+    AccountInfo { name: s.name.clone(), uuid: s.uuid.clone(), skin_png, variant: s.variant.clone() }
 }
 
+/// Makes this session the active one and remembers the account for next time.
 fn store(agent: &ureq::Agent, s: Session) -> Result<AccountInfo> {
-    save_refresh_token(&s.refresh_token)?;
     let account = info(agent, &s);
+    let mut st = load_store();
+    st.accounts.retain(|a| a.uuid != s.uuid && !a.uuid.is_empty());
+    st.accounts.insert(0, Stored { uuid: s.uuid.clone(), name: s.name.clone(), refresh_token: s.refresh_token.clone(), skin_png: account.skin_png.clone() });
+    st.active = Some(s.uuid.clone());
+    save_store(&st)?;
     *SESSION.lock().unwrap() = Some(s);
     Ok(account)
 }
 
 // --------------------------------------------------------------- public API
 
-/// Restores a saved login. `Ok(None)` when nobody is logged in.
+/// Restores the active saved login. `Ok(None)` when nobody is logged in.
 pub fn restore() -> Result<Option<AccountInfo>> {
     if let Some(s) = SESSION.lock().unwrap().as_ref() {
         return Ok(Some(info(&http(), s)));
     }
-    let Some(token) = load_refresh_token() else { return Ok(None) };
+    let st = load_store();
+    let Some(active) = st.active.as_ref() else { return Ok(None) };
+    let Some(acc) = st.accounts.iter().find(|a| &a.uuid == active) else { return Ok(None) };
     if client_id().is_none() {
         return Ok(None);
     }
     let agent = http();
-    let session = refresh(&agent, &token)?;
+    let session = refresh(&agent, &acc.refresh_token)?;
     Ok(Some(store(&agent, session)?))
+}
+
+pub fn accounts() -> Vec<AccountSummary> {
+    let st = load_store();
+    st.accounts
+        .iter()
+        .filter(|a| !a.uuid.is_empty())
+        .map(|a| AccountSummary { name: a.name.clone(), uuid: a.uuid.clone(), skin_png: a.skin_png.clone(), active: st.active.as_deref() == Some(a.uuid.as_str()) })
+        .collect()
+}
+
+/// Makes another saved account the active one.
+pub fn switch(uuid: &str) -> Result<AccountInfo> {
+    let st = load_store();
+    let acc = st.accounts.iter().find(|a| a.uuid == uuid).ok_or_else(|| anyhow!("Unknown account"))?;
+    let agent = http();
+    let session = refresh(&agent, &acc.refresh_token)?;
+    store(&agent, session)
+}
+
+/// Forgets one account. If it was the active one, nobody is logged in afterwards.
+pub fn remove_account(uuid: &str) -> Result<()> {
+    let mut st = load_store();
+    st.accounts.retain(|a| a.uuid != uuid);
+    let was_active = st.active.as_deref() == Some(uuid);
+    if was_active {
+        st.active = None;
+        cancel();
+        *SESSION.lock().unwrap() = None;
+    }
+    save_store(&st)
+}
+
+/// Switches to offline play without forgetting any account.
+pub fn go_offline() -> Result<()> {
+    cancel();
+    *SESSION.lock().unwrap() = None;
+    let mut st = load_store();
+    st.active = None;
+    save_store(&st)
 }
 
 pub fn begin(events: Events) -> Result<DeviceCode> {
@@ -396,13 +497,13 @@ pub fn cancel() {
     POLL_GEN.fetch_add(1, Ordering::SeqCst);
 }
 
+/// Logs the active account out (forgets it).
 pub fn logout() -> Result<()> {
-    cancel();
-    *SESSION.lock().unwrap() = None;
-    if let Ok(path) = account_path() {
-        let _ = fs::remove_file(path);
+    let active = SESSION.lock().unwrap().as_ref().map(|s| s.uuid.clone());
+    match active {
+        Some(uuid) => remove_account(&uuid),
+        None => go_offline(),
     }
-    Ok(())
 }
 
 pub fn is_logged_in() -> bool {
@@ -426,4 +527,128 @@ pub fn launch_session() -> Result<Option<LaunchAuth>> {
     let auth = LaunchAuth { name: session.name.clone(), uuid: session.uuid.clone(), token: session.mc_token.clone() };
     store(&agent, session)?;
     Ok(Some(auth))
+}
+
+// -------------------------------------------------------------------- skins
+
+const SKINS_URL: &str = "https://api.minecraftservices.com/minecraft/profile/skins";
+
+fn token() -> Result<String> {
+    launch_session()?.map(|a| a.token).ok_or_else(|| anyhow!("Log in with Microsoft to change your skin"))
+}
+
+/// Width, height from a PNG header; errors when this is not a PNG.
+fn png_size(png: &[u8]) -> Result<(u32, u32)> {
+    if png.len() < 24 || &png[..8] != b"\x89PNG\r\n\x1a\n" || &png[12..16] != b"IHDR" {
+        bail!("That is not a PNG image");
+    }
+    Ok((u32::from_be_bytes(png[16..20].try_into()?), u32::from_be_bytes(png[20..24].try_into()?)))
+}
+
+fn finish_skin_change(agent: &ureq::Agent, st: u16, body: &Value) -> Result<AccountInfo> {
+    if st != 200 {
+        let msg = body["errorMessage"].as_str().or_else(|| body["error"].as_str()).unwrap_or("the skin server refused the change");
+        bail!("Could not change the skin (HTTP {st}): {msg}");
+    }
+    // Reload the profile so the preview shows what is really active.
+    let refresh_token = SESSION.lock().unwrap().as_ref().map(|s| s.refresh_token.clone()).unwrap_or_default();
+    let tok = token()?;
+    let session = {
+        let resp = agent.get(MC_PROFILE_URL).header("Authorization", format!("Bearer {tok}")).call()?;
+        let (_, profile) = read(resp);
+        let active = profile["skins"].as_array().and_then(|s| s.iter().find(|x| x["state"] == "ACTIVE").or_else(|| s.first()));
+        let mut guard = SESSION.lock().unwrap();
+        let s = guard.as_mut().ok_or_else(|| anyhow!("Logged out"))?;
+        s.skin_url = active.and_then(|x| x["url"].as_str()).map(String::from);
+        s.variant = if active.and_then(|x| x["variant"].as_str()) == Some("SLIM") { "slim" } else { "classic" }.into();
+        let _ = refresh_token;
+        Session { name: s.name.clone(), uuid: s.uuid.clone(), mc_token: s.mc_token.clone(), expires_at: s.expires_at, refresh_token: s.refresh_token.clone(), skin_url: s.skin_url.clone(), variant: s.variant.clone() }
+    };
+    let account = info(agent, &session);
+    let mut st = load_store();
+    if let Some(a) = st.accounts.iter_mut().find(|a| a.uuid == session.uuid) {
+        a.skin_png = account.skin_png.clone();
+        let _ = save_store(&st);
+    }
+    Ok(account)
+}
+
+/// Uploads a skin PNG (64x64 or 64x32) for the active account.
+pub fn set_skin_png(png_b64: &str, variant: &str) -> Result<AccountInfo> {
+    let png = B64.decode(png_b64).map_err(|_| anyhow!("The file could not be read"))?;
+    let (w, h) = png_size(&png)?;
+    if w != 64 || (h != 64 && h != 32) {
+        bail!("Skins must be 64x64 (or old 64x32) pixels. This one is {w}x{h}.");
+    }
+    if png.len() > 1024 * 1024 {
+        bail!("That file is too large for a skin");
+    }
+    let variant = if variant == "slim" { "slim" } else { "classic" };
+    let boundary = "----SolarClientSkinBoundary7MA4YWxkTrZu0gW";
+    let mut body = Vec::new();
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"variant\"\r\n\r\n{variant}\r\n").as_bytes());
+    body.extend_from_slice(format!("--{boundary}\r\nContent-Disposition: form-data; name=\"file\"; filename=\"skin.png\"\r\nContent-Type: image/png\r\n\r\n").as_bytes());
+    body.extend_from_slice(&png);
+    body.extend_from_slice(format!("\r\n--{boundary}--\r\n").as_bytes());
+    let agent = http();
+    let resp = agent
+        .post(SKINS_URL)
+        .header("Authorization", format!("Bearer {}", token()?))
+        .header("Content-Type", format!("multipart/form-data; boundary={boundary}"))
+        .send(&body[..])
+        .context("uploading skin")?;
+    let (st, v) = read(resp);
+    finish_skin_change(&agent, st, &v)
+}
+
+/// Copies the skin of any Minecraft player (by name) onto the active account.
+pub fn copy_skin_from(name: &str) -> Result<AccountInfo> {
+    let name = name.trim();
+    if !(1..=16).contains(&name.len()) || !name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') {
+        bail!("That is not a valid Minecraft username");
+    }
+    let agent = http();
+    let (st, v) = read(agent.get(format!("https://api.mojang.com/users/profiles/minecraft/{name}")).call()?);
+    let id = v["id"].as_str().filter(|_| st == 200).ok_or_else(|| anyhow!("No player named {name}"))?.to_string();
+    let (st, prof) = read(agent.get(format!("https://sessionserver.mojang.com/session/minecraft/profile/{id}")).call()?);
+    if st != 200 {
+        bail!("Could not read that player's skin (HTTP {st})");
+    }
+    let tex = prof["properties"].as_array().and_then(|p| p.iter().find(|x| x["name"] == "textures")).and_then(|p| p["value"].as_str()).ok_or_else(|| anyhow!("That player has no skin data"))?;
+    let decoded: Value = serde_json::from_slice(&B64.decode(tex)?)?;
+    let skin = &decoded["textures"]["SKIN"];
+    let url = skin["url"].as_str().ok_or_else(|| anyhow!("That player uses the default skin"))?;
+    if !url.starts_with("https://textures.minecraft.net/") {
+        bail!("Unexpected skin location");
+    }
+    let variant = if skin["metadata"]["model"] == "slim" { "slim" } else { "classic" };
+    let resp = agent
+        .post(SKINS_URL)
+        .header("Authorization", format!("Bearer {}", token()?))
+        .header("Content-Type", "application/json")
+        .send_json(&json!({ "variant": variant, "url": url }))?;
+    let (st, v) = read(resp);
+    finish_skin_change(&agent, st, &v)
+}
+
+/// Removes the custom skin (back to Steve/Alex).
+pub fn reset_skin() -> Result<AccountInfo> {
+    let agent = http();
+    let resp = agent.delete(format!("{SKINS_URL}/active")).header("Authorization", format!("Bearer {}", token()?)).call()?;
+    let (st, v) = read(resp);
+    finish_skin_change(&agent, st, &v)
+}
+
+#[cfg(test)]
+mod skin_tests {
+    use super::*;
+
+    #[test]
+    fn reads_png_size() {
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend_from_slice(&64u32.to_be_bytes());
+        png.extend_from_slice(&32u32.to_be_bytes());
+        assert_eq!(png_size(&png).unwrap(), (64, 32));
+        assert!(png_size(b"not a png at all, definitely").is_err());
+    }
 }

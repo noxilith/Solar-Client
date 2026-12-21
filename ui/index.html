@@ -8,93 +8,295 @@
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand"><img class="logo" src="logo.svg" alt="" />Solar Client</div>
-    <span class="crumb-sep">/</span>
-    <span id="crumb" class="crumb">Launchpad</span>
-    <div class="spacer"></div>
-    <button id="account-chip" class="account" data-goto="accounts">
+  <header class="topbar" data-tauri-drag-region>
+    <div class="brand" data-goto="play"><img class="logo" src="logo.svg" alt="" /><span class="brand-name">Solar Client</span></div>
+    <span class="crumb-sep">›</span>
+    <span id="crumb" class="crumb" data-tauri-drag-region>Launchpad</span>
+    <div class="spacer" data-tauri-drag-region></div>
+    <button id="cmd-open" class="cmd-trigger" title="Search and commands (Ctrl+K)"><svg viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg><span>Search or jump to…</span><kbd>Ctrl K</kbd></button>
+    <button id="account-chip" class="account">
       <span class="avatar">
-        <svg id="avatar-icon" viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+        <svg id="avatar-icon" viewBox="0 0 24 24"><path d="M15 8v-2a2 2 0 0 0 -2 -2h-7a2 2 0 0 0 -2 2v12a2 2 0 0 0 2 2h7a2 2 0 0 0 2 -2v-2" /> <path d="M21 12h-13l3 -3" /> <path d="M11 15l-3 -3" /></svg>
         <canvas id="avatar-head" class="head hidden" width="8" height="8"></canvas>
       </span>
       <span id="account-name">Login</span>
     </button>
+    <button id="top-skins" class="top-gear" data-goto="skins" title="Skin changer"><svg viewBox="0 0 24 24"><path d="M15 4l6 2v5h-3v8a1 1 0 0 1 -1 1h-10a1 1 0 0 1 -1 -1v-8h-3v-5l6 -2a3 3 0 0 0 6 0" /></svg></button>
+    <button id="top-settings" class="top-gear" data-goto="settings" title="Settings"><svg viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg></button>
+    <div class="win-ctl">
+      <button id="win-min" class="win-btn" title="Minimize"><svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button>
+      <button id="win-max" class="win-btn" title="Maximize"><svg viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5" /></svg></button>
+      <button id="win-close" class="win-btn close" title="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6l-12 12" /></svg></button>
+    </div>
   </header>
 
-  <div class="shell">
-    <nav class="rail">
-      <button class="rail-btn active" data-tab="play" data-title="Launchpad" title="Launchpad">
-        <svg viewBox="0 0 24 24"><path d="M12 2c3 2 5 5.5 5 9.5 0 1.6-.4 3-1 4.5H8c-.6-1.500-1-2.900-1-4.500C7 7.500 9 4 12 2z"/><circle cx="12" cy="9.500" r="1.800"/><path d="M8 16l-3 3 .5-4.500L7 13M16 16l3 3-.5-4.500L17 13M10 19.500c0 1 .9 2.500 2 2.500s2-1.500 2-2.500"/></svg>
-      </button>
-      <button class="rail-btn" data-tab="versions" data-title="Versions" title="Versions">
-        <svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 12.500l9 5 9-5M3 16.500l9 5 9-5"/></svg>
-      </button>
-      <button class="rail-btn" data-tab="accounts" data-title="Accounts" title="Accounts">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.400 3.600-7 8-7s8 2.600 8 7"/></svg>
-      </button>
-      <div class="rail-spacer"></div>
-      <button class="rail-btn" data-tab="settings" data-title="Settings" title="Settings">
-        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.400 15a1.700 1.700 0 0 0 .3 1.800l.1.100a2 2 0 1 1-2.800 2.800l-.1-.1a1.700 1.700 0 0 0-1.800-.3 1.700 1.700 0 0 0-1 1.500V21a2 2 0 1 1-4 0v-.1a1.700 1.700 0 0 0-1.100-1.500 1.700 1.700 0 0 0-1.800.3l-.1.100a2 2 0 1 1-2.800-2.800l.1-.1a1.700 1.700 0 0 0 .3-1.800 1.700 1.700 0 0 0-1.500-1H3a2 2 0 1 1 0-4h.1a1.700 1.700 0 0 0 1.500-1.100 1.700 1.700 0 0 0-.3-1.800l-.1-.1a2 2 0 1 1 2.800-2.800l.1.100a1.700 1.700 0 0 0 1.800.3H9a1.700 1.700 0 0 0 1-1.500V3a2 2 0 1 1 4 0v.1a1.700 1.700 0 0 0 1 1.500 1.700 1.700 0 0 0 1.800-.3l.1-.1a2 2 0 1 1 2.800 2.800l-.1.100a1.700 1.700 0 0 0-.3 1.800V9a1.700 1.700 0 0 0 1.500 1H21a2 2 0 1 1 0 4h-.1a1.700 1.700 0 0 0-1.500 1z"/></svg>
-      </button>
-    </nav>
+  <div id="update-banner" class="banner hidden"><span id="update-text"></span><a href="#" id="update-link">View release</a><button id="update-dismiss" class="ghost small">Later</button></div>
+  <div id="offline-banner" class="banner warn hidden">You are offline. Showing saved data; downloads and mod search need a connection.</div>
 
+  <div class="shell">
     <main>
       <!-- Launchpad -->
       <section id="tab-play" class="tab active">
-        <h3 id="greeting" class="greeting">The Sun Is Up, Astronaut</h3>
-
         <div class="hero">
-          <button id="hero-settings" class="hero-gear" data-goto="settings" title="Settings">
-            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.900 4.900l2.100 2.100M17 17l2.100 2.100M4.900 19.100L7 17M17 7l2.100-2.100"/></svg>
-          </button>
-
-          <div class="launch-wrap">
-            <button id="launch" class="launch" disabled>
-              <span class="launch-title">LAUNCH GAME</span>
-              <span class="launch-sub"><img class="mini-logo" src="logo.svg" alt="" /><span id="launch-sub">Loading versions…</span></span>
-              <span id="launch-caret" class="caret" data-goto="versions" title="Change version">▾</span>
-            </button>
-            <div id="progress" class="progress hidden">
-              <div class="track"><div id="bar" class="fill"></div></div>
-              <p id="progress-text"></p>
+          <div class="hero-content">
+            <div class="hero-text">
+              <h3 id="greeting" class="greeting">The Sun Is Up, Astronaut</h3>
+              <div id="hero-name" class="hero-name">Solar Client</div>
+              <div id="hero-badges" class="badges"></div>
             </div>
-            <p id="launch-error" class="error"></p>
+            <div class="launch-wrap">
+              <button id="launch" class="launch" disabled>
+                <span id="launch-title" class="launch-title">LAUNCH GAME</span>
+                <span class="launch-sub"><span id="launch-sub">Loading versions…</span></span>
+                <span id="launch-caret" class="caret" title="Change instance">▾</span>
+              </button>
+              <div id="inst-menu" class="menu hidden"></div>
+              <div id="progress" class="progress hidden">
+                <div class="track"><div id="bar" class="fill"></div></div>
+                <p id="progress-text"></p>
+              </div>
+              <p id="launch-error" class="error"></p>
+            </div>
           </div>
         </div>
 
         <pre id="log" class="log hidden"></pre>
 
         <div class="instances">
-          <div class="instances-head">
-            <h3>Instances</h3>
-            <button class="ghost" disabled title="Coming soon">+ New instance</button>
+          <div class="lib-bar">
+            <label class="search-wrap">
+              <svg viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /> <path d="M21 21l-6 -6" /></svg>
+              <input id="inst-search" type="text" placeholder="Search" spellcheck="false" />
+            </label>
+            <button id="import-instance" class="ghost" title="Import an instance zip"><svg viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4" /><path d="M5 13v-8a2 2 0 0 1 2 -2h7l5 5v11a2 2 0 0 1 -2 2h-5.5m-9.5 -2h7m-3 -3l3 3l-3 3" /></svg> Import</button>
+            <input id="import-file" type="file" accept=".zip,.mrpack" class="hidden" />
+            <button id="new-instance" class="btn-green">
+              <svg viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></svg> New instance
+            </button>
           </div>
-          <div class="instance-grid">
-            <div class="instance-empty">No instances yet. They will show up here.</div>
+          <div class="lib-filters">
+            <button id="sort-btn" class="pill"></button>
+            <button id="group-btn" class="pill"></button>
+            <span class="vsep"></span>
+            <svg class="filter-ico" viewBox="0 0 24 24"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z" /></svg>
+            <button id="add-filter" class="pill"><svg viewBox="0 0 24 24"><path d="M12 5l0 14" /> <path d="M5 12l14 0" /></svg> Add filter</button>
+            <span id="filter-chips"></span>
+            <div class="seg view-seg" id="view-seg">
+              <button data-view="grid" class="on" title="Grid"><svg viewBox="0 0 24 24"><path d="M4 4h6v6h-6z" /><path d="M14 4h6v6h-6z" /><path d="M4 14h6v6h-6z" /><path d="M14 14h6v6h-6z" /></svg></button>
+              <button data-view="list" title="List"><svg viewBox="0 0 24 24"><path d="M9 6l11 0" /><path d="M9 12l11 0" /><path d="M9 18l11 0" /><path d="M5 6l0 .01" /><path d="M5 12l0 .01" /><path d="M5 18l0 .01" /></svg></button>
+            </div>
+          </div>
+          <div id="instance-grid" class="instance-wrap"></div>
+        </div>
+      </section>
+
+      <!-- Instance page -->
+      <section id="tab-instance" class="tab">
+        <div class="ip-head">
+          <button id="ip-back" class="round-btn plain" title="Back to library"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></svg></button>
+          <div id="ip-icon" class="ip-icon"></div>
+          <div class="ip-title">
+            <div id="ip-name" class="ip-name"></div>
+            <div id="ip-meta" class="ip-meta"></div>
+          </div>
+          <div class="spacer"></div>
+          <button id="ip-play" class="btn-green big"><svg viewBox="0 0 24 24"><path d="M7 4v16l13 -8z" /></svg><span>Play</span></button>
+          <button id="ip-gear" class="round-btn" title="Instance settings"><svg viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /> <path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg></button>
+        </div>
+        <div id="ip-progress" class="progress hidden ip-progress">
+          <div class="track"><div id="ip-bar" class="fill"></div></div>
+          <p id="ip-progress-text"></p>
+        </div>
+        <p id="ip-error" class="error"></p>
+
+        <div class="ip-tabs" id="ip-tabs">
+          <span class="ip-indicator" id="ip-indicator"></span>
+          <button class="ip-tab on" data-ip="mods"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /> <path d="M12 12l8 -4.5" /> <path d="M12 12l0 9" /> <path d="M12 12l-8 -4.5" /> <path d="M16 5.25l-8 4.5" /></svg>Mods</button>
+          <button class="ip-tab" data-ip="resourcepacks"><svg viewBox="0 0 24 24"><path d="M15 8h.01" /><path d="M3 6a3 3 0 0 1 3 -3h12a3 3 0 0 1 3 3v12a3 3 0 0 1 -3 3h-12a3 3 0 0 1 -3 -3v-12z" /><path d="M3 16l5 -5c.928 -.893 2.072 -.893 3 0l5 5" /><path d="M14 14l1 -1c.928 -.893 2.072 -.893 3 0l3 3" /></svg>Resource packs</button>
+          <button class="ip-tab" data-ip="datapacks"><svg viewBox="0 0 24 24"><path d="M12 6m-8 0a8 3 0 1 0 16 0a8 3 0 1 0 -16 0" /><path d="M4 6v6a8 3 0 0 0 16 0v-6" /><path d="M4 12v6a8 3 0 0 0 16 0v-6" /></svg>Data packs</button>
+          <button class="ip-tab" data-ip="shaderpacks"><svg viewBox="0 0 24 24"><path d="M12 12m-4 0a4 4 0 1 0 8 0a4 4 0 1 0 -8 0" /><path d="M3 12h1m8 -9v1m8 8h1m-9 8v1m-6.4 -15.4l.7 .7m12.1 -.7l-.7 .7m0 11.4l.7 .7m-12.1 -.7l-.7 .7" /></svg>Shaders</button>
+          <button class="ip-tab" data-ip="worlds"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 18 0a9 9 0 0 0 -18 0" /><path d="M3.6 9h16.8" /><path d="M3.6 15h16.8" /><path d="M11.5 3a17 17 0 0 0 0 18" /><path d="M12.5 3a17 17 0 0 1 0 18" /></svg>Worlds</button>
+          <button class="ip-tab" data-ip="shots"><svg viewBox="0 0 24 24"><path d="M5 7h1a2 2 0 0 0 2 -2a1 1 0 0 1 1 -1h6a1 1 0 0 1 1 1a2 2 0 0 0 2 2h1a2 2 0 0 1 2 2v9a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-9a2 2 0 0 1 2 -2" /><path d="M9 13a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>Screenshots</button>
+          <button class="ip-tab" data-ip="settings"><svg viewBox="0 0 24 24"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z" /><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0" /></svg>Settings</button>
+          <button class="ip-tab" data-ip="files"><svg viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-11a2 2 0 0 1 2 -2" /></svg>Files</button>
+          <button class="ip-tab" data-ip="logs"><svg viewBox="0 0 24 24"><path d="M8 9l3 3l-3 3" /> <path d="M13 15l3 0" /> <path d="M3 4m0 2a2 2 0 0 1 2 -2h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2z" /></svg>Logs</button>
+        </div>
+
+        <div id="ip-pane-content" class="ip-pane">
+          <div class="content-card">
+            <div class="content-top">
+              <div class="content-ico"><svg viewBox="0 0 24 24"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /> <path d="M12 12l8 -4.5" /> <path d="M12 12l0 9" /> <path d="M12 12l-8 -4.5" /> <path d="M16 5.25l-8 4.5" /></svg></div>
+              <div>
+                <div id="content-title" class="content-title">Mods</div>
+                <div id="content-counts" class="content-counts"></div>
+              </div>
+              <div class="spacer"></div>
+              <button id="ip-refresh" class="icon-act" title="Refresh and check for updates"><svg viewBox="0 0 24 24"><path d="M20 11a8.1 8.1 0 0 0 -15.5 -2m-.5 -4v4h4" /><path d="M4 13a8.1 8.1 0 0 0 15.5 2m.5 4v-4h-4" /></svg></button>
+              <button id="ip-updateall" class="ghost small hidden">Update all</button>
+              <button id="ip-upload" class="ghost small">Upload</button>
+              <button id="ip-browse" class="btn-green small">Add content</button>
+            </div>
+          </div>
+          <input id="ip-file" type="file" multiple class="hidden" />
+          <p id="content-status" class="muted"></p>
+          <div id="content-empty" class="empty-state hidden">
+            <svg viewBox="0 0 24 24"><path d="M12 3l8 4.5l0 9l-8 4.5l-8 -4.5l0 -9l8 -4.5" /> <path d="M12 12l8 -4.5" /> <path d="M12 12l0 9" /> <path d="M12 12l-8 -4.5" /> <path d="M16 5.25l-8 4.5" /></svg>
+            <h3>No extra content installed</h3>
+            <p class="muted">Upload or browse for content to get started.</p>
+          </div>
+          <div id="content-list" class="mods-list"></div>
+        </div>
+
+        <div id="ip-pane-worlds" class="ip-pane hidden">
+          <p id="worlds-status" class="muted"></p>
+          <div id="worlds-list" class="mods-list"></div>
+          <div id="backups-title" class="sect-title hidden">Backups</div>
+          <div id="backups-list" class="mods-list"></div>
+        </div>
+
+        <div id="ip-pane-shots" class="ip-pane hidden">
+          <p id="shots-status" class="muted"></p>
+          <div id="shots-grid" class="shots-grid"></div>
+        </div>
+
+        <div id="ip-pane-settings" class="ip-pane hidden">
+          <p class="muted">Leave a field on "Use global" or empty to follow the launcher's Settings. Memory and Java are in the instance's edit window (gear).</p>
+          <div class="card">
+            <h4>Game window</h4>
+            <div class="two">
+              <label class="field">Fullscreen
+                <select id="is-fullscreen"><option value="">Use global</option><option value="yes">Yes</option><option value="no">No</option></select>
+              </label>
+              <label class="field">Optimized JVM flags
+                <select id="is-optimized"><option value="">Use global</option><option value="yes">On</option><option value="no">Off</option></select>
+              </label>
+            </div>
+            <div class="two">
+              <label class="field">Width <input id="is-width" type="number" min="0" max="8192" placeholder="Global" /></label>
+              <label class="field">Height <input id="is-height" type="number" min="0" max="8192" placeholder="Global" /></label>
+            </div>
+          </div>
+          <div class="card">
+            <h4>Arguments</h4>
+            <label class="field">JVM arguments (replaces the global ones)
+              <input id="is-jvm" type="text" placeholder="Global" spellcheck="false" />
+            </label>
+            <label class="field">Extra game arguments
+              <input id="is-game" type="text" placeholder="None" spellcheck="false" />
+            </label>
+          </div>
+          <div class="card">
+            <h4>Custom commands</h4>
+            <p class="muted">These run on your computer with your permissions. Only use commands you trust. They are never copied in from imported or shared instances.</p>
+            <label class="field">Before launch (the launch is cancelled if it fails)
+              <input id="is-pre" type="text" placeholder="e.g. notify-send 'Starting'" spellcheck="false" />
+            </label>
+            <label class="field">After the game closes
+              <input id="is-post" type="text" placeholder="None" spellcheck="false" />
+            </label>
+          </div>
+          <div class="btn-row"><button id="is-save" class="primary-sm">Save settings</button><span id="is-status" class="muted"></span></div>
+        </div>
+
+        <div id="ip-pane-files" class="ip-pane hidden">
+          <div class="files-bar">
+            <div id="files-crumbs" class="crumbs"></div>
+            <div class="spacer"></div>
+            <button id="files-open" class="ghost small">Open folder</button>
+          </div>
+          <div id="files-list" class="files-list"></div>
+        </div>
+
+        <div id="ip-pane-logs" class="ip-pane hidden">
+          <div class="files-bar">
+            <select id="logs-select"></select>
+            <div class="spacer"></div>
+            <button id="logs-share" class="ghost small">Share</button>
+            <button id="logs-refresh" class="ghost small">Refresh</button>
+            <button id="logs-open" class="ghost small">Open logs folder</button>
+          </div>
+          <p id="logs-status" class="muted"></p>
+          <pre id="ip-log" class="log big-log"></pre>
+        </div>
+      </section>
+
+      <!-- Mods -->
+      <section id="tab-mods" class="tab">
+        <div class="settings-head"><button id="mods-back" class="round-btn plain" title="Back"><svg viewBox="0 0 24 24"><path d="M15 6l-6 6l6 6" /></svg></button><h2>Browse content</h2><span id="mods-target" class="muted"></span></div>
+        <div class="seg kind-seg" id="mods-kind">
+          <button data-kind="mods" class="on">Mods</button>
+          <button data-kind="resourcepacks">Resource packs</button>
+          <button data-kind="shaderpacks">Shaders</button>
+          <button data-kind="datapacks">Data packs</button>
+        </div>
+        <div id="mods-blocked" class="card hidden"></div>
+
+        <div id="mods-main" class="mods-main">
+          <div class="mods-bar">
+            <div class="seg" id="mods-source">
+              <button data-source="modrinth" class="on">Modrinth</button>
+              <button data-source="curseforge">CurseForge</button>
+            </div>
+            <select id="mods-world" class="hidden" title="World to install the data pack into"></select>
+            <input id="mods-search" type="search" placeholder="Search mods…" spellcheck="false" />
+            <select id="mods-sort">
+              <option value="relevance">Relevance</option>
+              <option value="downloads">Downloads</option>
+            </select>
+            <div class="seg" id="mods-view">
+              <button data-view="browse" class="on">Browse</button>
+              <button data-view="installed">Installed</button>
+            </div>
+          </div>
+          <p id="mods-status" class="muted"></p>
+          <div id="mods-list" class="mods-list"></div>
+          <button id="mods-more" class="ghost hidden">Load more</button>
+        </div>
+      </section>
+
+      <!-- Skins -->
+      <section id="tab-skins" class="tab scroll">
+        <div class="settings-head"><h2>Skin changer</h2><span id="skin-status" class="muted"></span></div>
+        <div id="skin-login" class="card hidden"><p class="muted">Log in with a Microsoft account (Settings) to change your skin.</p></div>
+        <div id="skin-main" class="skin-main">
+          <div class="card skin-preview">
+            <canvas id="skin-canvas" width="16" height="32"></canvas>
+            <div class="muted" id="skin-name"></div>
+          </div>
+          <div class="card skin-actions">
+            <h4>Upload a skin</h4>
+            <p class="muted">A 64x64 PNG (old 64x32 skins work too).</p>
+            <div class="btn-row">
+              <select id="skin-variant"><option value="classic">Classic arms</option><option value="slim">Slim arms</option></select>
+              <button id="skin-upload" class="primary-sm">Choose PNG…</button>
+              <input id="skin-file" type="file" accept="image/png" class="hidden" />
+            </div>
+            <h4>Copy another player's skin</h4>
+            <div class="btn-row">
+              <input id="skin-copy-name" type="text" maxlength="16" placeholder="Username" spellcheck="false" />
+              <button id="skin-copy" class="ghost">Copy skin</button>
+            </div>
+            <h4>Reset</h4>
+            <button id="skin-reset" class="ghost">Remove custom skin</button>
           </div>
         </div>
       </section>
 
-      <!-- Versions -->
-      <section id="tab-versions" class="tab">
-        <header class="bar">
-          <h2>Versions</h2>
-          <input id="search" type="search" placeholder="Search versions…" />
-          <label class="chip"><input id="f-snapshot" type="checkbox" /> Snapshots</label>
-          <label class="chip"><input id="f-old" type="checkbox" /> Old beta/alpha</label>
-          <button id="refresh" class="ghost">Refresh</button>
-        </header>
-        <p id="latest" class="muted"></p>
-        <div id="status" class="status"></div>
-        <ul id="version-list" class="list"></ul>
-      </section>
+      <!-- Settings -->
+      <section id="tab-settings" class="tab scroll">
+        <div class="settings-head"><h2>Settings</h2><span id="s-status" class="muted"></span></div>
+        <div class="settings-layout">
+          <nav class="settings-nav" id="settings-nav">
+            <button data-target="acct-in" data-sec="accounts" class="on">Accounts</button>
+            <button data-target="sec-memory" data-sec="memory">Memory</button>
+            <button data-target="sec-java" data-sec="java">Java</button>
+            <button data-target="sec-game" data-sec="game">Game window</button>
+            <button data-target="sec-content" data-sec="content">Mods</button>
+            <button data-target="sec-launcher" data-sec="launcher">Launcher</button>
+          </nav>
+          <div class="settings-body">
 
-      <!-- Accounts -->
-      <section id="tab-accounts" class="tab scroll">
-        <h2>Accounts</h2>
-
-        <div id="acct-in" class="card hidden">
+        <div id="acct-in" class="card hidden" data-sec="accounts">
           <div class="profile">
             <canvas id="profile-head" class="head big" width="8" height="8"></canvas>
             <div>
@@ -105,7 +307,16 @@
           <button id="ms-logout" class="ghost">Log out</button>
         </div>
 
-        <div id="acct-out" class="card">
+        <div id="acct-saved" class="card hidden" data-sec="accounts">
+          <h4>Accounts</h4>
+          <div id="acct-rows" class="acct-rows"></div>
+          <div class="btn-row">
+            <button id="acct-add" class="ghost">Add account</button>
+            <button id="acct-offline-btn" class="ghost">Play offline</button>
+          </div>
+        </div>
+
+        <div id="acct-out" class="card" data-sec="accounts">
           <h4>Microsoft account</h4>
           <p class="muted">Log in to play on online servers with your own skin.</p>
 
@@ -137,31 +348,212 @@
           <p id="acct-error" class="error"></p>
         </div>
 
-        <div id="acct-offline" class="card">
-          <h4>Offline play</h4>
+        <div id="acct-offline" class="card" data-sec="accounts">
+          <h4>Offline name</h4>
           <label class="field">Offline username
             <input id="username" type="text" maxlength="16" value="Player" />
           </label>
           <p class="muted">Used when you are not logged in. Singleplayer and offline-mode servers only.</p>
         </div>
-      </section>
 
-      <!-- Settings -->
-      <section id="tab-settings" class="tab">
-        <h2>Settings</h2>
-        <div class="card">
-          <label class="field">Memory
-            <select id="memory">
-              <option value="2048">2 GB</option>
-              <option value="4096">4 GB</option>
-              <option value="6144">6 GB</option>
-              <option value="8192">8 GB</option>
+        <div class="card" id="sec-memory" data-sec="memory">
+          <h4>Memory</h4>
+          <label class="radio"><input type="radio" name="memmode" id="s-mem-auto" checked /> Automatic <span class="muted">(recommended)</span></label>
+          <p id="s-mem-info" class="muted"></p>
+          <label class="radio"><input type="radio" name="memmode" id="s-mem-manual" /> Manual</label>
+          <div class="range-row">
+            <input id="s-mem-range" type="range" min="1024" max="16384" step="512" value="4096" />
+            <span id="s-mem-label" class="range-val">4.0 GB</span>
+          </div>
+          <label class="chip"><input id="s-optimized" type="checkbox" /> Optimized JVM flags (G1 garbage collector tuned for the game)</label>
+        </div>
+
+        <div class="card" id="sec-java" data-sec="java">
+          <h4>Java</h4>
+          <label class="field">Java executable
+            <input id="s-java" type="text" placeholder="Empty = use Mojang's bundled Java (recommended)" spellcheck="false" />
+          </label>
+          <label class="field">Extra JVM arguments
+            <input id="s-jvmargs" type="text" placeholder="-Dexample=value" spellcheck="false" />
+          </label>
+        </div>
+
+        <div class="card" id="sec-game" data-sec="game">
+          <h4>Game window</h4>
+          <label class="chip"><input id="s-fullscreen" type="checkbox" /> Start in fullscreen</label>
+          <div class="two">
+            <label class="field">Width <input id="s-width" type="number" min="0" max="8192" placeholder="Auto" /></label>
+            <label class="field">Height <input id="s-height" type="number" min="0" max="8192" placeholder="Auto" /></label>
+          </div>
+        </div>
+
+        <div class="card" id="sec-content" data-sec="content">
+          <h4>Mods</h4>
+          <label class="field">CurseForge API key (optional)
+            <input id="s-cfkey" type="password" placeholder="Needed to search CurseForge" spellcheck="false" autocomplete="off" />
+          </label>
+          <p id="s-cf-note" class="muted">Modrinth works without a key. Get a CurseForge key at
+            <a href="#" data-url="https://console.curseforge.com">console.curseforge.com</a>.</p>
+        </div>
+
+        <div id="trash-card" class="card hidden" data-sec="launcher">
+          <h4>Recently deleted instances</h4>
+          <p class="muted">Deleted instances are kept here for 14 days.</p>
+          <div id="trash-rows" class="acct-rows"></div>
+        </div>
+
+        <div class="card" id="sec-launcher" data-sec="launcher">
+          <h4>Launcher <span id="s-version" class="muted"></span></h4>
+          <label class="field">New instances use
+            <select id="s-loader">
+              <option value="fabric">Fabric (recommended)</option>
+              <option value="quilt">Quilt</option>
+              <option value="neoforge">NeoForge</option>
+              <option value="forge">Forge</option>
+              <option value="vanilla">Vanilla</option>
             </select>
           </label>
-          <p class="muted">Java path and game directory coming soon.</p>
+          <label class="field">Parallel downloads
+            <input id="s-downloads" type="number" min="1" max="64" />
+          </label>
+          <label class="chip"><input id="s-showlog" type="checkbox" /> Show the game log while playing</label>
+          <label class="chip"><input id="s-autoupdate" type="checkbox" /> Update mods and packs automatically before each launch</label>
+          <label class="chip"><input id="s-checkupdates" type="checkbox" /> Check for Solar Client updates at startup</label>
+          <label class="chip"><input id="s-tray" type="checkbox" /> Keep running in the tray when I close the window <span id="s-tray-note" class="muted"></span></label>
+          <label class="chip"><input id="s-discord" type="checkbox" /> Show what I'm playing on Discord <span id="s-discord-note" class="muted"></span></label>
+          <div class="btn-row">
+            <button id="s-check-now" class="ghost">Check for updates</button>
+            <button id="s-rerun-setup" class="ghost">Run setup again</button>
+            <button id="s-open-data" class="ghost">Open data folder</button>
+            <button id="s-reset" class="ghost">Reset to defaults</button>
+          </div>
+        </div>
+                </div>
         </div>
       </section>
     </main>
+  </div>
+
+  <div id="pop" class="pop hidden"></div>
+
+  <div id="confirm" class="modal hidden">
+    <div class="modal-card confirm-card">
+      <h3 id="confirm-title"></h3>
+      <p id="confirm-body" class="confirm-body"></p>
+      <ul id="confirm-list" class="confirm-list"></ul>
+      <label id="confirm-opt-row" class="chip hidden"><input id="confirm-opt" type="checkbox" /> <span id="confirm-opt-label"></span></label>
+      <div class="modal-actions">
+        <button id="confirm-cancel" class="ghost">Cancel</button>
+        <button id="confirm-ok" class="primary-sm">OK</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="import-modal" class="modal hidden">
+    <div class="modal-card wide">
+      <h3>Import instances</h3>
+      <p class="muted">Found in other launchers on this computer. They are copied, so the originals stay untouched.</p>
+      <div id="import-list" class="import-list"></div>
+      <p id="import-status" class="muted"></p>
+      <div class="modal-actions">
+        <button id="import-file-btn" class="ghost">Import a file (.zip / .mrpack)…</button>
+        <span class="spacer"></span>
+        <button id="import-all" class="ghost hidden">Import all</button>
+        <button id="import-close" class="ghost">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="palette" class="palette hidden">
+    <div class="palette-card">
+      <div class="palette-input">
+        <svg viewBox="0 0 24 24"><path d="M10 10m-7 0a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" /></svg>
+        <input id="palette-input" type="text" placeholder="Search instances and actions…" spellcheck="false" autocomplete="off" />
+        <kbd>Esc</kbd>
+      </div>
+      <div id="palette-list" class="palette-list"></div>
+      <div class="palette-foot"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>Enter</kbd> run</span><span><kbd>Esc</kbd> close</span></div>
+    </div>
+  </div>
+
+  <div id="toasts" class="toasts"></div>
+
+  <div id="welcome" class="welcome hidden">
+    <div class="welcome-card">
+      <div class="welcome-steps" id="welcome-dots"></div>
+      <div id="welcome-body"></div>
+    </div>
+  </div>
+
+  <div class="resize-handles">
+    <div class="rh n" data-dir="North"></div><div class="rh s" data-dir="South"></div>
+    <div class="rh e" data-dir="East"></div><div class="rh w" data-dir="West"></div>
+    <div class="rh ne" data-dir="NorthEast"></div><div class="rh nw" data-dir="NorthWest"></div>
+    <div class="rh se" data-dir="SouthEast"></div><div class="rh sw" data-dir="SouthWest"></div>
+  </div>
+
+  <div id="modal" class="modal hidden">
+    <div class="modal-card">
+      <h3 id="modal-title">New instance</h3>
+      <label class="field">Name
+        <input id="inst-name" type="text" maxlength="32" placeholder="My instance" spellcheck="false" />
+      </label>
+      <div class="field">Icon
+        <div class="icon-row">
+          <div id="inst-icon-prev" class="ip-icon"></div>
+          <button type="button" id="inst-icon-choose" class="ghost small">Choose icon</button>
+          <button type="button" id="inst-icon-upload" class="ghost small">Upload image</button>
+          <button type="button" id="inst-icon-reset" class="ghost small">Reset</button>
+          <input id="inst-icon-file" type="file" accept="image/*" class="hidden" />
+        </div>
+        <div id="inst-icon-grid" class="icon-grid hidden"></div>
+      </div>
+      <label class="field">Version
+        <select id="inst-version"></select>
+      </label>
+      <label class="chip"><input id="inst-snapshots" type="checkbox" /> Show snapshots and old versions</label>
+      <label class="field">Mod loader
+        <select id="inst-loader">
+          <option value="fabric">Fabric (recommended)</option>
+          <option value="quilt">Quilt</option>
+          <option value="neoforge">NeoForge</option>
+          <option value="forge">Forge</option>
+          <option value="vanilla">Vanilla</option>
+        </select>
+      </label>
+      <label id="inst-defaults-row" class="chip"><input id="inst-defaults" type="checkbox" checked /> Install recommended performance mods (Sodium, Lithium, …)</label>
+      <label class="field">Group
+        <input id="inst-group" type="text" maxlength="32" list="group-list" placeholder="None" spellcheck="false" />
+        <datalist id="group-list"></datalist>
+      </label>
+      <label class="field">Java
+        <select id="inst-java"></select>
+      </label>
+      <label class="field hidden" id="inst-java-custom-row">Java path
+        <input id="inst-java-custom" type="text" placeholder="/usr/lib/jvm/…/bin/java" spellcheck="false" />
+      </label>
+      <label class="field">Memory
+        <select id="inst-memory">
+          <option value="">Automatic (from Settings)</option>
+          <option value="2048">2 GB</option>
+          <option value="4096">4 GB</option>
+          <option value="6144">6 GB</option>
+          <option value="8192">8 GB</option>
+        </select>
+      </label>
+      <div id="modal-tools" class="btn-row hidden">
+        <button type="button" id="modal-dup" class="ghost small">Duplicate</button>
+        <button type="button" id="modal-export" class="ghost small">Export as zip</button>
+        <button type="button" id="modal-folder" class="ghost small">Open folder</button>
+      </div>
+      <p id="modal-error" class="error"></p>
+      <div class="modal-actions">
+        <button id="modal-delete" class="ghost danger-txt hidden">Delete instance</button>
+        <span class="spacer"></span>
+        <button id="modal-cancel" class="ghost">Cancel</button>
+        <button id="modal-save" class="primary-sm">Create</button>
+      </div>
+    </div>
   </div>
 
   <script src="app.js"></script>
