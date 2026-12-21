@@ -9,7 +9,7 @@ A custom Minecraft: Java Edition launcher written in Rust with [Tauri 2](https:/
 - Microsoft account login (OAuth device-code flow) with your skin shown in the top bar
 - Offline accounts for singleplayer and offline-mode servers
 
-Planned: instances, mod loaders (Fabric/Forge), settings for Java path and game directory.
+Planned: instances, a skin changer, Fabric support with a mod browser (Modrinth), and settings for Java path and game directory.
 
 ## Build and run
 
