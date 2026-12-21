@@ -1683,12 +1683,29 @@ async function checkLauncherUpdate(manual) {
     if (rel) {
       $("update-text").textContent = `Solar Client ${rel.version} is available (you have ${rel.current}).`;
       $("update-link").dataset.url = rel.url;
+      $("update-now").classList.toggle("hidden", !rel.can_install);
       $("update-banner").classList.remove("hidden");
       if (manual) $("s-status").textContent = `Version ${rel.version} is available.`;
     } else if (manual) { $("s-status").textContent = "You are up to date."; }
   } catch (e) { if (manual) $("s-status").textContent = String(e); }
 }
 $("update-dismiss").addEventListener("click", () => $("update-banner").classList.add("hidden"));
+$("update-now").addEventListener("click", async () => {
+  if (state.running) {
+    const r = await confirmDialog({ title: "Update while the game is running?", body: "Solar Client will close and restart. The game keeps running, but you won't see its progress or log until the launcher is back.", ok: "Update now" });
+    if (!r.ok) return;
+  }
+  $("update-now").disabled = true;
+  $("update-now").textContent = "Downloading…";
+  try {
+    await invoke("launcher_install_update");
+    $("update-text").textContent = "Installing the update. Solar Client will restart.";
+  } catch (e) {
+    $("update-now").disabled = false;
+    $("update-now").textContent = "Update now";
+    toast(String(e), "error", 6000);
+  }
+});
 $("s-check-now").addEventListener("click", () => checkLauncherUpdate(true));
 invoke("app_version").then((v) => ($("s-version").textContent = `v${v}`)).catch(() => {});
 invoke("discord_available").then((ok) => {

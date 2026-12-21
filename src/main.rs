@@ -267,6 +267,14 @@ async fn launcher_update() -> Result<Option<updater::Release>, String> {
     flat(tauri::async_runtime::spawn_blocking(updater::check).await)
 }
 
+/// Downloads and starts the Windows installer, then quits so it can replace the files.
+#[tauri::command]
+async fn launcher_install_update(app: tauri::AppHandle) -> Result<(), String> {
+    flat(tauri::async_runtime::spawn_blocking(updater::install_latest).await)?;
+    app.exit(0);
+    Ok(())
+}
+
 #[tauri::command]
 fn net_offline() -> bool {
     manifest::OFFLINE.load(std::sync::atomic::Ordering::Relaxed)
@@ -663,6 +671,7 @@ fn main() {
             mods_migrate,
             mods_adopt,
             launcher_update,
+            launcher_install_update,
             net_offline,
             discord_available,
             app_version,

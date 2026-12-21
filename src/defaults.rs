@@ -38,12 +38,21 @@ const CONFIGS: &[(&str, &str, &[u8])] = &[
     ("vmp-fabric", "vmp.properties", include_bytes!("../assets/default-config/vmp.properties")),
 ];
 
+/// Video, audio and control settings every new default instance starts with. Lives in the game
+/// folder itself (not `config/`), and is never written over an existing file.
+const OPTIONS_TXT: &[u8] = include_bytes!("../assets/default-config/options.txt");
+
 /// Installs every default mod that has a Fabric build for this instance's Minecraft version,
 /// plus the configs of the mods that were installed. Unsupported mods are skipped silently.
 /// Returns the mods that failed for another reason.
 pub fn install(instance_id: &str) -> Result<Vec<String>> {
-    let config = instances::game_dir(instance_id)?.join("config");
+    let game = instances::game_dir(instance_id)?;
+    let config = game.join("config");
     fs::create_dir_all(&config)?;
+    let options = game.join("options.txt");
+    if !options.exists() {
+        fs::write(options, OPTIONS_TXT)?;
+    }
     let mut failed = Vec::new();
     let mut present = Vec::new();
     for slug in MODS {
@@ -81,10 +90,12 @@ mod tests {
         let jars: Vec<_> = fs::read_dir(game.join("mods")).unwrap().flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect();
         println!("failed: {failed:?}\njars: {jars:#?}");
         let cfgs = fs::read_dir(game.join("config")).unwrap().count();
+        let options_written = fs::read(game.join("options.txt")).map(|b| b == OPTIONS_TXT).unwrap_or(false);
         instances::delete(&inst.id).unwrap();
         assert!(failed.is_empty(), "{failed:?}");
         assert!(jars.len() >= MODS.len());
         assert_eq!(cfgs, CONFIGS.len());
+        assert!(options_written, "options.txt missing");
     }
 
     #[test]

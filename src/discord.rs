@@ -131,6 +131,8 @@ fn show(details: String, state: String, since: u64) {
             "details": details,
             "state": state,
             "timestamps": { "start": since },
+            // Shows the logo if an art asset with this key was uploaded to the Discord application.
+            "assets": { "large_image": "solar", "large_text": "Solar Client" },
         })));
     });
 }

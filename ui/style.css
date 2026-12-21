@@ -755,3 +755,7 @@ h2 { margin: 0 0 14px; font-size: 24px; font-weight: 750; }
 
 /* The instance page scrolls; its top blocks must keep their size instead of squashing (long mod lists). */
 #tab-instance > * { flex-shrink: 0; }
+
+/* update banner: link and "Later" stay left, "Update now" sits at the far right next to it */
+.banner a + button { margin-left: auto; }
+.banner a + button + button { margin-left: 0; }
