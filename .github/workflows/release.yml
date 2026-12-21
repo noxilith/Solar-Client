@@ -11,6 +11,8 @@ permissions:
 jobs:
   windows-installer:
     runs-on: windows-latest
+    # Holds the build-time secrets (CurseForge key, Microsoft client ID).
+    environment: Main
     steps:
       - uses: actions/checkout@v4
 
