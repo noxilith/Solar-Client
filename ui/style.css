@@ -620,7 +620,6 @@ h2 { margin: 0 0 14px; font-size: 24px; font-weight: 750; }
 .mod-dl { color: var(--dim); font-size: 12px; }
 .mod-row.off .mod-icon, .mod-row.off .mod-info { opacity: .45; }
 .row-actions { display: flex; align-items: center; gap: 6px; flex: none; }
-#mods-more { align-self: center; }
 #mods-status:empty, #content-status:empty, #ip-error:empty { display: none; }
 #mods-status, #content-status { margin: 0; }
 .kind-seg { margin: 6px 0 16px; align-self: flex-start; flex-wrap: wrap; }
@@ -759,3 +758,11 @@ h2 { margin: 0 0 14px; font-size: 24px; font-weight: 750; }
 /* update banner: link and "Later" stay left, "Update now" sits at the far right next to it */
 .banner a + button { margin-left: auto; }
 .banner a + button + button { margin-left: 0; }
+
+/* pagination */
+.pager { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 6px 0 2px; flex: none; }
+.page-btn { min-width: 36px; height: 34px; padding: 0 10px; border-radius: 10px; background: var(--panel); border: 1px solid var(--border); color: var(--text-2); font-weight: 600; }
+.page-btn:hover:not(:disabled) { background: var(--panel-2); border-color: var(--border-2); color: var(--text); }
+.page-btn.on { background: rgba(255, 171, 46, .16); border-color: var(--green); color: var(--sun-1); }
+.page-btn:disabled { opacity: .35; }
+.page-gap { color: var(--dim); padding: 0 4px; }

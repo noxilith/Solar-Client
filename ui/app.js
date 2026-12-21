@@ -834,7 +834,7 @@ async function loadSettings() {
 loadSettings();
 
 // ---------- mods ----------
-const mods = { kind: "mods", world: "", worlds: [], source: "modrinth", view: "browse", offset: 0, hits: [], total: 0, installed: [], busy: new Set(), timer: null, seq: 0 };
+const mods = { page: 0, kind: "mods", world: "", worlds: [], source: "modrinth", view: "browse", offset: 0, hits: [], total: 0, installed: [], busy: new Set(), timer: null, seq: 0 };
 const NOUN = {
   mods: ["mod", "mods"], resourcepacks: ["resource pack", "resource packs"], shaderpacks: ["shader", "shaders"], datapacks: ["data pack", "data packs"],
 };
@@ -875,10 +875,14 @@ async function refreshInstalled() {
 
 const isInstalled = (hit) => mods.installed.some((m) => m.source === hit.source && m.project_id === hit.id && (mods.kind !== "datapacks" || m.world === mods.world));
 
+const PAGE_SIZE = 20;
+const MAX_PAGES = 400; // the sites stop serving results past a few thousand
+
 async function modsSearch(reset) {
   const cur = current();
   if (!cur || mods.view !== "browse") return;
-  if (reset) { mods.offset = 0; mods.hits = []; }
+  if (reset) { mods.page = 0; mods.hits = []; }
+  mods.offset = mods.page * PAGE_SIZE;
   const seq = ++mods.seq;
   $("mods-status").textContent = "Searching…";
   try {
@@ -886,9 +890,8 @@ async function modsSearch(reset) {
       source: mods.source, instanceId: cur.id, kind: mods.kind, query: $("mods-search").value.trim(), offset: mods.offset, sort: $("mods-sort").value,
     });
     if (seq !== mods.seq) return;
-    mods.hits = mods.hits.concat(res.hits);
+    mods.hits = res.hits;
     mods.total = res.total;
-    mods.offset = mods.hits.length;
     $("mods-status").textContent = res.hits.length || mods.hits.length ? "" : `No ${NOUN[mods.kind][1]} found for this version.`;
   } catch (e) {
     if (seq !== mods.seq) return;
@@ -929,7 +932,7 @@ function modsRender() {
   list.innerHTML = "";
   const cur = current();
   if (mods.view === "installed") {
-    $("mods-more").classList.add("hidden");
+    $("mods-pager").classList.add("hidden");
     $("mods-status").textContent = mods.installed.length ? "" : `No ${NOUN[mods.kind][1]} installed yet.`;
     for (const m of mods.installed) {
       const side = document.createElement("div");
@@ -987,7 +990,7 @@ function modsRender() {
     side.append(btn, dl);
     list.appendChild(modRow(h.icon_url, h.title, `by ${h.author}`, h.description, side, h.url));
   }
-  $("mods-more").classList.toggle("hidden", mods.hits.length >= mods.total || mods.hits.length === 0);
+  renderPager();
 }
 
 document.querySelectorAll("#mods-kind button").forEach((b) => b.addEventListener("click", () => {
@@ -1013,7 +1016,35 @@ document.querySelectorAll("#mods-view button").forEach((b) => b.addEventListener
 }));
 $("mods-search").addEventListener("input", () => { clearTimeout(mods.timer); mods.timer = setTimeout(() => modsSearch(true), 350); });
 $("mods-sort").addEventListener("change", () => modsSearch(true));
-$("mods-more").addEventListener("click", () => modsSearch(false));
+
+function renderPager() {
+  const pager = $("mods-pager");
+  const pages = Math.min(MAX_PAGES, Math.ceil(mods.total / PAGE_SIZE));
+  pager.classList.toggle("hidden", pages <= 1);
+  if (pages <= 1) return;
+  pager.innerHTML = "";
+  const go = (p) => { mods.page = Math.max(0, Math.min(pages - 1, p)); $("mods-list").scrollTop = 0; modsSearch(false); };
+  const btn = (label, p, { on = false, off = false, title = "" } = {}) => {
+    const b = document.createElement("button");
+    b.className = "page-btn" + (on ? " on" : "");
+    b.textContent = label;
+    b.disabled = off;
+    if (title) b.title = title;
+    b.addEventListener("click", () => go(p));
+    pager.appendChild(b);
+  };
+  const gap = () => { const s = document.createElement("span"); s.className = "page-gap"; s.textContent = "…"; pager.appendChild(s); };
+  btn("‹", mods.page - 1, { off: mods.page === 0, title: "Previous page" });
+  const shown = new Set([0, pages - 1]);
+  for (let p = mods.page - 2; p <= mods.page + 2; p++) if (p >= 0 && p < pages) shown.add(p);
+  let last = -1;
+  for (const p of [...shown].sort((a, b) => a - b)) {
+    if (p - last > 1) gap();
+    btn(String(p + 1), p, { on: p === mods.page });
+    last = p;
+  }
+  btn("›", mods.page + 1, { off: mods.page >= pages - 1, title: "Next page" });
+}
 
 // ---------- instance page ----------
 const ip = { id: null, tab: "mods", kind: "mods", path: "", logTimer: null, uploadKind: "mods" };
