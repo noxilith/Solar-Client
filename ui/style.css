@@ -752,3 +752,6 @@ h2 { margin: 0 0 14px; font-size: 24px; font-weight: 750; }
   .ip-tab svg { display: none; }
   .ip-tab { padding: 8px 12px; }
 }
+
+/* The instance page scrolls; its top blocks must keep their size instead of squashing (long mod lists). */
+#tab-instance > * { flex-shrink: 0; }
