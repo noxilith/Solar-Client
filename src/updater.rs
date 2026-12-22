@@ -126,6 +126,28 @@ fn download_installer(i: &Installer) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// Starts the setup program through the shell. A plain process spawn fails with "the requested
+/// operation requires elevation" because the installer asks for administrator rights; the shell
+/// shows the usual Windows prompt instead.
+#[cfg(windows)]
+fn start_installer(path: &std::path::Path) -> Result<()> {
+    use std::{ffi::OsStr, os::windows::ffi::OsStrExt};
+    use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
+    let wide = |s: &OsStr| s.encode_wide().chain(Some(0)).collect::<Vec<u16>>();
+    let (verb, file, params) = (wide(OsStr::new("open")), wide(path.as_os_str()), wide(OsStr::new("/P /R /UPDATE")));
+    // SAFETY: all strings are NUL-terminated and outlive the call.
+    let result = unsafe { ShellExecuteW(std::ptr::null_mut(), verb.as_ptr(), file.as_ptr(), params.as_ptr(), std::ptr::null(), SW_SHOWNORMAL) };
+    if (result as isize) <= 32 {
+        bail!("Windows could not start the installer (code {})", result as isize);
+    }
+    Ok(())
+}
+
+#[cfg(not(windows))]
+fn start_installer(_path: &std::path::Path) -> Result<()> {
+    bail!("Automatic updates are only available in the Windows installer version")
+}
+
 /// Downloads the newest setup program and starts it in passive update mode (a progress bar, then the
 /// new version starts). The caller should quit right after this returns so the files are free.
 pub fn install_latest() -> Result<()> {
@@ -139,14 +161,7 @@ pub fn install_latest() -> Result<()> {
     }
     let installer = pick_installer(&v).ok_or_else(|| anyhow!("This release has no installer for Windows"))?;
     let path = download_installer(&installer)?;
-    let mut cmd = std::process::Command::new(&path);
-    cmd.args(["/P", "/R", "/UPDATE"]);
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        cmd.creation_flags(0x0000_0008 | 0x0000_0200); // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
-    }
-    cmd.spawn().context("starting the installer")?;
+    start_installer(&path)?;
     Ok(())
 }
 
