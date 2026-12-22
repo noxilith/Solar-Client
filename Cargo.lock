@@ -3113,7 +3113,7 @@ dependencies = [
 
 [[package]]
 name = "solar-client"
-version = "0.1.2"
+version = "0.1.3"
 dependencies = [
  "anyhow",
  "base64 0.23.1",

@@ -12,6 +12,7 @@ mod instances;
 mod launcher;
 mod loaders;
 mod settings;
+mod shared_options;
 mod manifest;
 mod mods;
 
@@ -63,8 +64,8 @@ async fn defaults_install(instance_id: String) -> Result<Vec<String>, String> {
 }
 
 #[tauri::command]
-fn instances_set_extras(id: String, group: String, java_path: String) -> Result<instances::Instance, String> {
-    instances::set_extras(&id, &group, &java_path).map_err(|e| format!("{e:#}"))
+fn instances_set_extras(id: String, group: String, java_path: String, shared_options: bool) -> Result<instances::Instance, String> {
+    instances::set_extras(&id, &group, &java_path, shared_options).map_err(|e| format!("{e:#}"))
 }
 
 #[tauri::command]

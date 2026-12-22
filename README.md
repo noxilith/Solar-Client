@@ -59,6 +59,7 @@
 - **Instances.** Every setup has its own game version, loader, memory, Java, window settings, icon and group. Duplicate, export, import and recover deleted ones from the trash.
 - **Loaders.** Fabric, Quilt, Forge and NeoForge, plus plain vanilla. Forge and NeoForge are installed for you.
 - **Smart defaults.** A new Fabric instance comes with a tuned set of performance mods and their configs. Memory is picked from your hardware, with Java arguments tuned for the game.
+- **Shared `options.txt`.** Video, sound and key settings are shared between instances by default, so a new instance feels like your last one. Switch it off per instance when you want it separate.
 - **Per-instance settings.** Window size, JVM and game arguments, and optional commands before launch and after exit.
 
 ### Mods, packs and shaders

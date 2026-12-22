@@ -532,6 +532,8 @@ pub struct Opts {
     pub java: Option<String>,
     pub instance_id: Option<String>,
     pub label: String,
+    /// Copy the shared options.txt in before launch and back after exit.
+    pub shared_options: bool,
     /// Per-instance overrides of the global settings.
     pub ov: crate::instances::InstanceSettings,
 }
@@ -546,6 +548,11 @@ pub fn launch(app: Events, instance_id: String, username: String) -> Result<()> 
         let _ = crate::mods::update_all(&instance_id);
     }
     let game_dir = crate::instances::game_dir(&instance_id)?;
+    if inst.shared_options {
+        if let Err(e) = crate::shared_options::pull(&game_dir) {
+            eprintln!("shared options.txt: {e:#}");
+        }
+    }
     let memory = inst.memory_mb.unwrap_or_else(|| settings.effective_memory());
     let loader = match (&inst.loader[..], &inst.loader_version) {
         ("vanilla", _) | (_, None) => None,
@@ -555,6 +562,7 @@ pub fn launch(app: Events, instance_id: String, username: String) -> Result<()> 
         java: inst.java_path.clone(),
         instance_id: Some(instance_id.clone()),
         label: format!("{} {}", inst.name, inst.version_id),
+        shared_options: inst.shared_options,
         ov: inst.settings.clone(),
     };
     launch_with(app, inst.version_id, inst.version_url, username, memory, game_dir, loader, opts)?;
@@ -932,6 +940,9 @@ fn launch_inner(
         let code = child.wait().ok().and_then(|s| s.code());
         LAUNCHING.store(false, Ordering::SeqCst);
         crate::discord::idle();
+        if opts2.shared_options {
+            let _ = crate::shared_options::push(&game_dir_exit);
+        }
         if let Some(cmd) = &opts2.ov.post_exit {
             let _ = run_hook(cmd, &game_dir_exit, &opts2);
         }

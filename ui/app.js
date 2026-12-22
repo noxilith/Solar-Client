@@ -570,6 +570,7 @@ async function openModal(instance) {
   $("inst-memory").value = instance?.memory_mb ? String(instance.memory_mb) : "";
   drawIconDraft();
   $("inst-group").value = instance?.group ?? "";
+  $("inst-share").checked = instance ? !!instance.shared_options : true;
   $("group-list").innerHTML = [...new Set(inst.list.map((i) => i.group).filter(Boolean))].map((g) => `<option value="${g.replace(/"/g, "&quot;")}">`).join("");
   await fillJava(instance?.java_path ?? "");
   $("inst-loader").value = instance?.loader ?? settings?.default_loader ?? "fabric";
@@ -641,7 +642,7 @@ $("modal-save").addEventListener("click", async () => {
     if (iconDraft.kind === "png") await invoke("instances_upload_icon", { id: saved_.id, png: iconDraft.value });
     else if (iconDraft.kind === "preset") await invoke("instances_set_icon", { id: saved_.id, preset: iconDraft.value });
     else if (iconDraft.kind === "default" && inst.editing) await invoke("instances_set_icon", { id: saved_.id, preset: "" });
-    await invoke("instances_set_extras", { id: saved_.id, group: $("inst-group").value, javaPath: javaChoice() });
+    await invoke("instances_set_extras", { id: saved_.id, group: $("inst-group").value, javaPath: javaChoice(), sharedOptions: $("inst-share").checked });
     let note = "";
     if (migrate) {
       $("modal-error").textContent = "Updating mods and packs…";
