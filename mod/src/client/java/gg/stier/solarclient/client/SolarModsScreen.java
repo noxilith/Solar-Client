@@ -169,15 +169,7 @@ public class SolarModsScreen extends Screen implements SolarStyled {
 		return new Rect(c.x + 4, c.y + c.h - 4 - 15 - 2 - 15, c.w - 8, 15);
 	}
 
-	private Rect cardBackdrop(Rect c) {
-		Rect o = cardOptions(c);
-		return new Rect(o.x, o.y, o.w / 2, o.h);
-	}
 
-	private Rect cardShadow(Rect c) {
-		Rect o = cardOptions(c);
-		return new Rect(o.x + o.w / 2, o.y, o.w - o.w / 2, o.h);
-	}
 
 	private Rect cardToggle(Rect c) {
 		return new Rect(c.x + 4, c.y + c.h - 4 - 15, c.w - 8, 15);
@@ -201,10 +193,6 @@ public class SolarModsScreen extends Screen implements SolarStyled {
 							c.save();
 							Minecraft.getInstance().reloadResourcePacks();
 						}),
-				new Setting("FPS color", "FPS text turns yellow, then red, as the frame rate drops.",
-						() -> c.fpsColor, v -> c.fpsColor = v),
-				new Setting("Ping color", "Ping text turns yellow, then red, as the ping gets worse.",
-						() -> c.pingColor, v -> c.pingColor = v),
 				new Setting("Main menu changes", "Solar logo, button style, no splash text and the blurred panorama.",
 						() -> c.menu, v -> c.menu = v));
 	}
@@ -298,14 +286,9 @@ public class SolarModsScreen extends Screen implements SolarStyled {
 			SolarFont.icon(g, mod.icon, c.cx(), c.y + (o.y - c.y) * 0.42f, 28F, 0xFFE9ECF3);
 			SolarFont.drawCentred(g, mod.name, c.cx(), o.y - 8, 8F, DIM);
 
-			GlassButton.shape(g, o.x, o.y, o.w, o.h, 60);
-			g.fill(o.x + o.w / 2, o.y + 2, o.x + o.w / 2 + 1, o.y + o.h - 2, 0xFF14161B);
-			Rect bd = cardBackdrop(c);
-			Rect sh = cardShadow(c);
-			if (bd.has(mx, my)) g.fill(bd.x + 1, bd.y + 1, bd.x + bd.w, bd.y + bd.h - 1, 0x18FFFFFF);
-			if (sh.has(mx, my)) g.fill(sh.x + 1, sh.y + 1, sh.x + sh.w - 1, sh.y + sh.h - 1, 0x18FFFFFF);
-			option(g, bd, "BACKDROP", SolarConfig.get().backdropOn(mod.key));
-			option(g, sh, "SHADOW", SolarConfig.get().shadowOn(mod.key));
+			GlassButton.shape(g, o.x, o.y, o.w, o.h, o.has(mx, my) ? 61 : 60);
+			SolarFont.icon(g, I_GEAR, o.x + 11, o.cy(), 8F, TEXT);
+			SolarFont.drawCentred(g, "SETTINGS", o.cx() + 4, o.cy(), 6F, TEXT, TRACK);
 
 			Rect t = cardToggle(c);
 			boolean on = mod.get.getAsBoolean();
@@ -372,16 +355,9 @@ public class SolarModsScreen extends Screen implements SolarStyled {
 					SolarConfig.get().save();
 					return true;
 				}
-				if (cardBackdrop(c).has(mx, my)) {
+				if (cardOptions(c).has(mx, my)) {
 					Mod m = list.get(i);
-					SolarConfig.get().setBackdrop(m.key, !SolarConfig.get().backdropOn(m.key));
-					SolarConfig.get().save();
-					return true;
-				}
-				if (cardShadow(c).has(mx, my)) {
-					Mod m = list.get(i);
-					SolarConfig.get().setShadow(m.key, !SolarConfig.get().shadowOn(m.key));
-					SolarConfig.get().save();
+					this.minecraft.gui.setScreen(new SolarModOptionsScreen(this, HudElement.valueOf(m.key.toUpperCase(Locale.ROOT)), m.name, m.icon));
 					return true;
 				}
 			}

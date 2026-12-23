@@ -29,6 +29,7 @@ public class SolarClientMod implements ClientModInitializer {
 						String which = System.getenv("SOLAR_DEBUG_SCREEN");
 						if ("edit".equals(which) || "drag".equals(which) || "scale".equals(which)) mc.gui.setScreen(new SolarEditScreen(new net.minecraft.client.gui.screens.TitleScreen()));
 						else if ("settings".equals(which)) mc.gui.setScreen(new SolarModsScreen(new net.minecraft.client.gui.screens.TitleScreen()).openTab(1));
+						else if ("options".equals(which)) mc.gui.setScreen(new SolarModOptionsScreen(new net.minecraft.client.gui.screens.TitleScreen(), HudElement.FPS, "FPS", 0xEAB1));
 						else if ("mods".equals(which)) mc.gui.setScreen(new SolarModsScreen(new net.minecraft.client.gui.screens.TitleScreen()));
 						else if (!(mc.gui.screen() instanceof net.minecraft.client.gui.screens.TitleScreen)) mc.gui.setScreen(new net.minecraft.client.gui.screens.TitleScreen());
 					});

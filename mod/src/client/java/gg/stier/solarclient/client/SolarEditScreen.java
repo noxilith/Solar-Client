@@ -23,8 +23,13 @@ public class SolarEditScreen extends Screen implements SolarStyled {
 	private boolean sliding;
 
 	public SolarEditScreen(Screen parent) {
+		this(parent, null);
+	}
+
+	public SolarEditScreen(Screen parent, HudElement preselected) {
 		super(Component.literal("Solar Client"));
 		this.parent = parent;
+		this.selected = preselected;
 	}
 
 	@Override
