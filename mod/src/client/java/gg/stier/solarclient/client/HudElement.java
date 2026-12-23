@@ -22,6 +22,11 @@ public enum HudElement {
 		this.label = label;
 	}
 
+	/** The four Solar HUD elements have a backdrop; the vanilla boss bar and scoreboard do not. */
+	public boolean hasBackdrop() {
+		return this != BOSSBAR && this != SCOREBOARD;
+	}
+
 	public float scale() {
 		return SolarConfig.get().scale(key);
 	}

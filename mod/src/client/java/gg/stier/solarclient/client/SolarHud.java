@@ -9,7 +9,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 /** The HUD mods: FPS, coordinates, ping and movement state, each its own element with its own optional backdrop. */
 public final class SolarHud {
 	private static final int TEXT = 0xFFFFFFFF;
-	private static final int BACKDROP = 0x8C25272C;
+	private static final int BACKDROP_RGB = 0x25272C;
 	private static final int PAD_X = 4;
 	private static final int PAD_Y = 3;
 
@@ -103,7 +103,13 @@ public final class SolarHud {
 
 	/** Size of an element's box (backdrop included), as the editor shows it. */
 	public static int[] size(HudElement e, Font font) {
-		return new int[] {font.width(template(e)) + PAD_X * 2, boxHeight(font, lineCount(e))};
+		return new int[] {textWidth(font, lines(e, true)) + PAD_X * 2, boxHeight(font, lineCount(e))};
+	}
+
+	private static int textWidth(Font font, List<String> lines) {
+		int w = 0;
+		for (String s : lines) w = Math.max(w, font.width(s));
+		return w;
 	}
 
 	private static int boxHeight(Font font, int lines) {
@@ -114,8 +120,11 @@ public final class SolarHud {
 		List<String> lines = lines(e, sample);
 		if (lines.isEmpty()) return;
 		Font font = Minecraft.getInstance().font;
-		int w = font.width(template(e)) + PAD_X * 2;
-		if (SolarConfig.get().backdropOn(e.key)) g.fill(x, y, x + w, y + boxHeight(font, lines.size()), BACKDROP);
+		int w = textWidth(font, lines) + PAD_X * 2; // the backdrop fits what is shown
+		if (SolarConfig.get().backdropOn(e.key)) {
+			int alpha = Math.round(SolarConfig.get().opacity(e.key) * 255);
+			if (alpha > 0) g.fill(x, y, x + w, y + boxHeight(font, lines.size()), alpha << 24 | BACKDROP_RGB);
+		}
 		int ty = y + PAD_Y;
 		for (String s : lines) {
 			g.text(font, s, x + PAD_X, ty, color(e, sample), SolarConfig.get().shadowOn(e.key));

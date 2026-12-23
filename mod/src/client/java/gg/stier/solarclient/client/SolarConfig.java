@@ -27,6 +27,8 @@ public final class SolarConfig {
 	public Map<String, Float> scales = new HashMap<>();
 	/** Per-element text shadow switches; missing means on. */
 	public Map<String, Boolean> shadows = new HashMap<>();
+	/** Per-element backdrop opacity, 0 to 1. */
+	public Map<String, Float> opacities = new HashMap<>();
 	/** Solar Client's title-screen panorama (needs a resource reload to change). */
 	public boolean panorama = true;
 	/** Solar Client's main-menu changes: logo, glass buttons, no splash, blur. */
@@ -54,6 +56,7 @@ public final class SolarConfig {
 			if (instance.backdrops == null) instance.backdrops = new HashMap<>();
 			if (instance.scales == null) instance.scales = new HashMap<>();
 			if (instance.shadows == null) instance.shadows = new HashMap<>();
+			if (instance.opacities == null) instance.opacities = new HashMap<>();
 		}
 		return instance;
 	}
@@ -66,6 +69,16 @@ public final class SolarConfig {
 	public void setBackdrop(String key, boolean on) {
 		if (backdrops == null) backdrops = new HashMap<>();
 		backdrops.put(key, on);
+	}
+
+	public float opacity(String key) {
+		Float f = opacities == null ? null : opacities.get(key);
+		return f == null ? 0.55F : Math.max(0F, Math.min(1F, f));
+	}
+
+	public void setOpacity(String key, float v) {
+		if (opacities == null) opacities = new HashMap<>();
+		opacities.put(key, Math.max(0F, Math.min(1F, v)));
 	}
 
 	public boolean shadowOn(String key) {

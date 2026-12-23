@@ -101,15 +101,30 @@ public class SolarEditScreen extends Screen implements SolarStyled {
 		SolarFont.drawCentred(g, "Solar Client", cx, cy - 2, 15.0F, 0xFFFFFFFF);
 	}
 
-	// ---- scale slider for the selected element ----
+	// ---- sliders for the selected element: scale, and backdrop opacity for the HUD elements ----
+
+	private int slideKind; // 0 scale, 1 backdrop opacity
 
 	private int[] sliderPanel() {
-		return new int[] {this.width / 2 - 80, this.height - 34, 160, 26};
+		int h = selected != null && selected.hasBackdrop() ? 46 : 26;
+		return new int[] {this.width / 2 - 80, this.height - h - 8, 160, h};
 	}
 
-	private int[] sliderTrack() {
+	private int[] sliderTrack(int kind) {
 		int[] p = sliderPanel();
-		return new int[] {p[0] + 8, p[1] + 17, p[2] - 16, 3};
+		return new int[] {p[0] + 8, p[1] + (kind == 0 ? 17 : 37), p[2] - 16, 3};
+	}
+
+	private void drawOneSlider(GuiGraphicsExtractor g, int kind, String name, String value, float frac) {
+		int[] p = sliderPanel();
+		int labelY = p[1] + (kind == 0 ? 8 : 28);
+		SolarFont.draw(g, name, p[0] + 8, labelY + SolarFont.cap(6.5F) / 2f, 6.5F, kind == 0 ? 0xFFFFFFFF : 0xFFB4BAC8);
+		SolarFont.draw(g, value, p[0] + p[2] - 8 - SolarFont.width(value, 6.5F), labelY + SolarFont.cap(6.5F) / 2f, 6.5F, 0xFFB4BAC8);
+		int[] t = sliderTrack(kind);
+		g.fill(t[0], t[1], t[0] + t[2], t[1] + t[3], 0xFF3A3E49);
+		int kx = t[0] + Math.round(frac * t[2]);
+		g.fill(t[0], t[1], kx, t[1] + t[3], 0xFF3B82F6);
+		g.fill(kx - 2, t[1] - 2, kx + 2, t[1] + t[3] + 2, 0xFFFFFFFF);
 	}
 
 	private void drawSlider(GuiGraphicsExtractor g) {
@@ -117,24 +132,24 @@ public class SolarEditScreen extends Screen implements SolarStyled {
 		int[] p = sliderPanel();
 		GlassButton.shape(g, p[0], p[1], p[2], p[3], 20);
 		float scale = selected.scale();
-		SolarFont.draw(g, selected.label, p[0] + 8, p[1] + 8 + SolarFont.cap(6.5F) / 2f, 6.5F, 0xFFFFFFFF);
-		String v = String.format(java.util.Locale.ROOT, "%.2fx", scale);
-		SolarFont.draw(g, v, p[0] + p[2] - 8 - SolarFont.width(v, 6.5F), p[1] + 8 + SolarFont.cap(6.5F) / 2f, 6.5F, 0xFFB4BAC8);
-		int[] t = sliderTrack();
-		g.fill(t[0], t[1], t[0] + t[2], t[1] + t[3], 0xFF3A3E49);
-		float frac = (scale - 0.5F) / 1.5F;
-		int kx = t[0] + Math.round(frac * t[2]);
-		g.fill(t[0], t[1], kx, t[1] + t[3], 0xFF3B82F6);
-		g.fill(kx - 2, t[1] - 2, kx + 2, t[1] + t[3] + 2, 0xFFFFFFFF);
+		drawOneSlider(g, 0, selected.label + " scale", String.format(java.util.Locale.ROOT, "%.2fx", scale), (scale - 0.5F) / 1.5F);
+		if (selected.hasBackdrop()) {
+			float op = SolarConfig.get().opacity(selected.key);
+			drawOneSlider(g, 1, "Backdrop opacity", Math.round(op * 100) + "%", op);
+		}
 	}
 
 	private void setSliderFrom(double mouseX) {
-		int[] t = sliderTrack();
+		int[] t = sliderTrack(slideKind);
 		float frac = (float) Math.max(0, Math.min(1, (mouseX - t[0]) / t[2]));
-		float v = 0.5F + frac * 1.5F;
-		v = Math.round(v * 20f) / 20f; // steps of 0.05
-		if (Math.abs(v - 1.0F) < 0.04F) v = 1.0F;
-		SolarConfig.get().setScale(selected.key, v);
+		if (slideKind == 0) {
+			float v = 0.5F + frac * 1.5F;
+			v = Math.round(v * 20f) / 20f; // steps of 0.05
+			if (Math.abs(v - 1.0F) < 0.04F) v = 1.0F;
+			SolarConfig.get().setScale(selected.key, v);
+		} else {
+			SolarConfig.get().setOpacity(selected.key, Math.round(frac * 20f) / 20f); // steps of 5%
+		}
 	}
 
 	@Override
@@ -143,6 +158,7 @@ public class SolarEditScreen extends Screen implements SolarStyled {
 			int[] p = sliderPanel();
 			if (event.x() >= p[0] && event.x() < p[0] + p[2] && event.y() >= p[1] && event.y() < p[1] + p[3]) {
 				sliding = true;
+				slideKind = selected.hasBackdrop() && event.y() >= p[1] + 26 ? 1 : 0;
 				setSliderFrom(event.x());
 				return true;
 			}

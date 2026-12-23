@@ -36,7 +36,8 @@ public class SolarClientMod implements ClientModInitializer {
 					if ("scale".equals(System.getenv("SOLAR_DEBUG_SCREEN"))) {
 						mc.execute(() -> {
 							var info = new net.minecraft.client.input.MouseButtonInfo(1, 0);
-							SolarConfig.get().setScale("fps", 1.6F);
+							SolarConfig.get().setScale("fps", 1.0F);
+							SolarConfig.get().setOpacity("fps", 0.25F);
 							SolarConfig.get().setScale("bossbar", 0.7F);
 							SolarConfig.get().setScale("scoreboard", 1.4F);
 							mc.gui.screen().mouseClicked(new net.minecraft.client.input.MouseButtonEvent(10, 10, info), false);
