@@ -3,8 +3,28 @@ const { listen } = window.__TAURI__.event;
 
 const $ = (id) => document.getElementById(id);
 
+// Applied before anything else so there is no flash of the wrong theme.
+function applyTheme(eclipse) {
+  document.documentElement.dataset.theme = eclipse ? "eclipse" : "";
+  const logo = eclipse ? "logo-eclipse.svg" : "logo.svg";
+  document.querySelectorAll('img[src^="logo"]').forEach((i) => { i.setAttribute("src", logo); });
+  const fav = document.querySelector('link[rel="icon"]');
+  if (fav) fav.setAttribute("href", logo);
+}
 const saved = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+
+applyTheme(saved("eclipse", "0") === "1");
+$("s-eclipse").checked = saved("eclipse", "0") === "1";
+$("s-eclipse").addEventListener("change", () => {
+  save("eclipse", $("s-eclipse").checked ? "1" : "0");
+  applyTheme($("s-eclipse").checked);
+});
+// Logos injected later (empty library, wizard) pick the theme up here.
+new MutationObserver(() => {
+  if (saved("eclipse", "0") !== "1") return;
+  document.querySelectorAll('img[src="logo.svg"]').forEach((i) => i.setAttribute("src", "logo-eclipse.svg"));
+}).observe(document.body, { childList: true, subtree: true });
 
 // ---------- navigation ----------
 function showTab(name) {

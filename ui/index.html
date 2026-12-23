@@ -9,7 +9,7 @@
 </head>
 <body>
   <header class="topbar" data-tauri-drag-region>
-    <div class="brand" data-goto="play"><img class="logo" src="logo.svg" alt="" /><span class="brand-name">Solar Client</span></div>
+    <div class="brand" data-goto="play"><img class="logo" id="brand-logo" src="logo.svg" alt="" /><span class="brand-name">Solar Client</span></div>
     <span class="crumb-sep">›</span>
     <span id="crumb" class="crumb" data-tauri-drag-region>Launchpad</span>
     <div class="spacer" data-tauri-drag-region></div>
@@ -292,6 +292,7 @@
             <button data-target="sec-java" data-sec="java">Java</button>
             <button data-target="sec-game" data-sec="game">Game window</button>
             <button data-target="sec-content" data-sec="content">Mods</button>
+            <button data-target="sec-appearance" data-sec="appearance">Appearance</button>
             <button data-target="sec-launcher" data-sec="launcher">Launcher</button>
           </nav>
           <div class="settings-body">
@@ -402,6 +403,12 @@
           </label>
           <p id="s-cf-note" class="muted">Modrinth works without a key. Get a CurseForge key at
             <a href="#" data-url="https://console.curseforge.com">console.curseforge.com</a>.</p>
+        </div>
+
+        <div class="card" id="sec-appearance" data-sec="appearance">
+          <h4>Appearance</h4>
+          <label class="chip"><input id="s-eclipse" type="checkbox" /> Eclipse mode</label>
+          <p class="muted">A darker look with a pale corona and violet glow, and an eclipse logo.</p>
         </div>
 
         <div id="trash-card" class="card hidden" data-sec="launcher">
