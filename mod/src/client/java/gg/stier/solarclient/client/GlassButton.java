@@ -40,11 +40,8 @@ public final class GlassButton {
 
 	public static void draw(GuiGraphicsExtractor g, int x, int y, int w, int h, Component label, boolean hovered, boolean active) {
 		background(g, x, y, w, h, hovered, active);
-		var mc = Minecraft.getInstance();
-		Component styled = Component.literal(sentenceCase(label.getString())).withStyle(FONT);
 		int color = active ? (hovered ? 0xFFFFF1DA : 0xFFFFFFFF) : 0xFFA8A8B0;
-		int textY = y + (h - mc.font.lineHeight) / 2 + 1;
-		g.centeredText(mc.font, styled, x + w / 2, textY, color);
+		SolarFont.drawCentred(g, sentenceCase(label.getString()), x + w / 2f, y + h / 2f, 9.0F, color);
 	}
 
 	private static final Identifier ANY_TEXTURE = Identifier.fromNamespaceAndPath("solarclient", "textures/gui/title/logo.png");

@@ -90,17 +90,13 @@ public class SolarEditScreen extends Screen implements SolarStyled {
 
 		// the middle: logo, name, then the Mods button (a widget)
 		g.blit(RenderPipelines.GUI_TEXTURED, SUN, cx - 32, cy - 76, 0.0F, 0.0F, 64, 64, 128, 128, 128, 128);
-		g.pose().pushMatrix();
-		g.pose().translate(cx, cy - 6);
-		g.pose().scale(1.5F, 1.5F);
-		g.centeredText(this.font, Component.literal("Solar Client").withStyle(FONT), 0, 0, 0xFFFFFFFF);
-		g.pose().popMatrix();
+		SolarFont.drawCentred(g, "Solar Client", cx, cy - 2, 15.0F, 0xFFFFFFFF);
 	}
 
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
 		if (super.mouseClicked(event, doubleClick)) return true;
-		if (event.button() != 0) return false;
+		if (event.button() != 1) return false; // 26.3: the primary (left) button is 1
 		HudElement[] all = HudElement.values();
 		for (int i = all.length - 1; i >= 0; i--) {
 			HudElement e = all[i];

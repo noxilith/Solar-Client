@@ -47,7 +47,7 @@ public class SolarModsScreen extends Screen implements SolarStyled {
 	@Override
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float a) {
 		super.extractRenderState(g, mouseX, mouseY, a);
-		g.centeredText(this.font, Component.literal("Mods").withStyle(SolarEditScreen.FONT), this.width / 2, this.height / 2 - 84, 0xFFFFFFFF);
+		SolarFont.drawCentred(g, "Mods", this.width / 2f, this.height / 2f - 80, 12.0F, 0xFFFFFFFF);
 	}
 
 	@Override

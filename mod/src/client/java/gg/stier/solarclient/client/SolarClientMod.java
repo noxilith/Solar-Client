@@ -27,7 +27,7 @@ public class SolarClientMod implements ClientModInitializer {
 						mc.execute(() -> {
 							var screen = mc.gui.screen();
 							int w = mc.getWindow().getGuiScaledWidth();
-							var info = new net.minecraft.client.input.MouseButtonInfo(0, 0);
+							var info = new net.minecraft.client.input.MouseButtonInfo(1, 0);
 							screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(10, 10, info), false);
 							screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent((w - SolarHud.size(mc.font)[0]) / 2 + 2 + 6, 140, info), 0, 0);
 						});

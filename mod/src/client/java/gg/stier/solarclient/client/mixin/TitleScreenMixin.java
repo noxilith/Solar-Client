@@ -1,11 +1,7 @@
 package gg.stier.solarclient.client.mixin;
 
+import gg.stier.solarclient.client.IconRow;
 import gg.stier.solarclient.client.SolarEditScreen;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.SpriteIconButton;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.screens.Screen;
@@ -56,25 +52,6 @@ public abstract class TitleScreenMixin extends Screen {
 				.build();
 		this.addRenderableWidget(solar);
 		this.solarclient$button = solar;
-	}
-
-	@Inject(method = "extractRenderState", at = @At("HEAD"))
-	private void solarclient$layoutRow(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
-		if (this.solarclient$button == null) return;
-		List<AbstractWidget> row = new ArrayList<>();
-		for (GuiEventListener child : this.children()) {
-			if (child instanceof AbstractWidget w && w != this.solarclient$button && w.visible
-					&& w.getWidth() == 20 && w.getHeight() == 20 && Math.abs(w.getY() - this.solarclient$rowY) <= 1) {
-				row.add(w);
-			}
-		}
-		row.sort(Comparator.comparingInt(AbstractWidget::getX));
-		row.add(this.solarclient$button);
-		int total = row.size() * 20 + (row.size() - 1) * 4;
-		int x = this.width / 2 - total / 2;
-		for (AbstractWidget w : row) {
-			w.setPosition(x, this.solarclient$rowY);
-			x += 24;
-		}
+		IconRow.register(this, solar, this.solarclient$rowY);
 	}
 }

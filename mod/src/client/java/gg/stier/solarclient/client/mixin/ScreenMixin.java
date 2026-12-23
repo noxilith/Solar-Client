@@ -15,4 +15,9 @@ public abstract class ScreenMixin {
 	private void solarclient$blur(GuiGraphicsExtractor graphics, float a, CallbackInfo ci) {
 		if ((Object) this instanceof TitleScreen) graphics.blurBeforeThisStratum();
 	}
+
+	@Inject(method = "extractRenderState", at = @At("HEAD"))
+	private void solarclient$layoutIconRow(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
+		gg.stier.solarclient.client.IconRow.layout((Screen) (Object) this, ((Screen) (Object) this).children());
+	}
 }
