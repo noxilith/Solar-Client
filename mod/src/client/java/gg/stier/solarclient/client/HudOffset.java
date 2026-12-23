@@ -12,8 +12,14 @@ public final class HudOffset {
 			g.pose().translate(-100000.0F, 0.0F); // the editor draws its own preview
 			return;
 		}
-		int[] off = e.offset();
-		g.pose().translate(off[0], off[1]);
+		int sw = g.guiWidth();
+		int sh = g.guiHeight();
+		HudElement.Box b = e.box(sw, sh);
+		HudElement.Box base = e.base(sw, sh);
+		float s = e.scale();
+		g.pose().translate(b.x(), b.y());
+		g.pose().scale(s, s);
+		g.pose().translate(-base.x(), -base.y());
 	}
 
 	public static void pop(GuiGraphicsExtractor g) {

@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ScreenMixin {
 	@Inject(method = "extractPanorama", at = @At("TAIL"))
 	private void solarclient$blur(GuiGraphicsExtractor graphics, float a, CallbackInfo ci) {
-		if ((Object) this instanceof TitleScreen) graphics.blurBeforeThisStratum();
+		if ((Object) this instanceof TitleScreen && gg.stier.solarclient.client.SolarConfig.get().menu) graphics.blurBeforeThisStratum();
 	}
 
 	@Inject(method = "extractRenderState", at = @At("HEAD"))

@@ -27,6 +27,7 @@ public abstract class LogoRendererMixin {
 
 	@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IFI)V", at = @At("HEAD"), cancellable = true)
 	private void solarclient$logo(GuiGraphicsExtractor graphics, int width, float alpha, int heightOffset, CallbackInfo ci) {
+		if (!gg.stier.solarclient.client.SolarConfig.get().menu) return;
 		float a = this.keepLogoThroughFade ? 1.0F : alpha;
 		graphics.blit(RenderPipelines.GUI_TEXTURED, SOLAR_LOGO, width / 2 - DRAW_W / 2, heightOffset + 2 + DRAW_H / 2, 0.0F, 0.0F, DRAW_W, DRAW_H, TEX_W, TEX_H, TEX_W, TEX_H, ARGB.white(a));
 		ci.cancel();

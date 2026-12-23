@@ -57,4 +57,12 @@ public final class GlassButton {
 		int qh = Math.min(255, h + 2 * PAD);
 		g.blit(GlassPipeline.GLASS, ANY_TEXTURE, x - PAD, y - PAD, 0.0F, 0.0F, qw, qh, TEX_W, TEX_H, TEX_W, TEX_H, ARGB.color(255, qw, qh, state));
 	}
+
+	/** A solid rounded shape in one of the shader's styles (10 panel, 20 card, 30 green, 40 red, 50 blue, 60 gray, 70 chip, 80 field; +1 = hovered). */
+	public static void shape(GuiGraphicsExtractor g, int x, int y, int w, int h, int mode) {
+		int div = mode == 10 ? 2 : 1;
+		int qw = Math.min(255, (w + 2 * PAD) / div);
+		int qh = Math.min(255, (h + 2 * PAD) / div);
+		g.blit(GlassPipeline.GLASS, ANY_TEXTURE, x - PAD, y - PAD, 0.0F, 0.0F, w + 2 * PAD, h + 2 * PAD, TEX_W, TEX_H, TEX_W, TEX_H, ARGB.color(255, qw, qh, mode));
+	}
 }

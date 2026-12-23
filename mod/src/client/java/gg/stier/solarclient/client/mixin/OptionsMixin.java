@@ -14,6 +14,6 @@ public abstract class OptionsMixin {
 	@Inject(method = "getMenuBackgroundBlurriness", at = @At("HEAD"), cancellable = true)
 	private void solarclient$titleBlur(CallbackInfoReturnable<Integer> cir) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc != null && mc.gui != null && mc.gui.screen() instanceof TitleScreen) cir.setReturnValue(8);
+		if (gg.stier.solarclient.client.SolarConfig.get().menu && mc != null && mc.gui != null && mc.gui.screen() instanceof TitleScreen) cir.setReturnValue(8);
 	}
 }

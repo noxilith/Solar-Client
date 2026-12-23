@@ -7,7 +7,10 @@ import net.minecraft.client.gui.Font;
 public enum HudElement {
 	BOSSBAR("bossbar", "Boss bar"),
 	SCOREBOARD("scoreboard", "Scoreboard"),
-	SOLAR("solar", "Solar HUD");
+	FPS("fps", "FPS"),
+	COORDS("coords", "Coordinates"),
+	PING("ping", "Ping"),
+	STATE("state", "Movement");
 
 	public record Box(int x, int y, int w, int h) {}
 
@@ -17,6 +20,10 @@ public enum HudElement {
 	HudElement(String key, String label) {
 		this.key = key;
 		this.label = label;
+	}
+
+	public float scale() {
+		return SolarConfig.get().scale(key);
 	}
 
 	public int[] offset() {
@@ -37,9 +44,10 @@ public enum HudElement {
 				int bottom = sh / 2 + rows * 9 / 3;
 				yield new Box(sw - w - 1, bottom - rows * 9 - 10, w, h);
 			}
-			case SOLAR -> {
-				int[] s = SolarHud.size(font);
-				yield new Box(SolarHud.ORIGIN_X, SolarHud.ORIGIN_Y, s[0], s[1]);
+			case FPS, COORDS, PING, STATE -> {
+				int[] sz = SolarHud.size(this, font);
+				int index = this.ordinal() - FPS.ordinal();
+				yield new Box(4, 4 + index * (sz[1] + 3), sz[0], sz[1]);
 			}
 		};
 	}
@@ -48,6 +56,19 @@ public enum HudElement {
 	public Box box(int sw, int sh) {
 		Box b = base(sw, sh);
 		int[] o = offset();
-		return new Box(b.x + o[0], b.y + o[1], b.w, b.h);
+		float s = scale();
+		int w = Math.round(b.w * s);
+		return new Box(anchorX(sw, sh) + o[0], b.y + o[1], w, Math.round(b.h * s));
+	}
+
+	/** Where the left edge sits with no offset at the current scale: the boss bar stays centred and the scoreboard keeps its right edge. */
+	public int anchorX(int sw, int sh) {
+		Box b = base(sw, sh);
+		int w = Math.round(b.w * scale());
+		return switch (this) {
+			case BOSSBAR -> sw / 2 - w / 2;
+			case SCOREBOARD -> sw - w - 1;
+			default -> b.x;
+		};
 	}
 }

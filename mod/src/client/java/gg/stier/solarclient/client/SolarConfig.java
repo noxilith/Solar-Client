@@ -17,6 +17,20 @@ public final class SolarConfig {
 	public boolean fps = true;
 	public boolean coords = true;
 	public boolean ping = true;
+	public boolean state = true;
+	/** Colour the FPS and ping text by how good they are (white, yellow, red). */
+	public boolean fpsColor = true;
+	public boolean pingColor = true;
+	/** Per-element backdrop switches by element key; missing means the element's default. */
+	public Map<String, Boolean> backdrops = new HashMap<>();
+	/** Per-element size multiplier (0.5 to 2.0). */
+	public Map<String, Float> scales = new HashMap<>();
+	/** Per-element text shadow switches; missing means on. */
+	public Map<String, Boolean> shadows = new HashMap<>();
+	/** Solar Client's title-screen panorama (needs a resource reload to change). */
+	public boolean panorama = true;
+	/** Solar Client's main-menu changes: logo, glass buttons, no splash, blur. */
+	public boolean menu = true;
 	/** element key -> {dx, dy} offset from its normal place, in GUI units */
 	public Map<String, int[]> offsets = new HashMap<>();
 
@@ -37,8 +51,41 @@ public final class SolarConfig {
 			}
 			instance = loaded != null ? loaded : new SolarConfig();
 			if (instance.offsets == null) instance.offsets = new HashMap<>();
+			if (instance.backdrops == null) instance.backdrops = new HashMap<>();
+			if (instance.scales == null) instance.scales = new HashMap<>();
+			if (instance.shadows == null) instance.shadows = new HashMap<>();
 		}
 		return instance;
+	}
+
+	public boolean backdropOn(String key) {
+		Boolean b = backdrops == null ? null : backdrops.get(key);
+		return b != null ? b : !key.equals("state"); // the movement state has no backdrop unless asked for
+	}
+
+	public void setBackdrop(String key, boolean on) {
+		if (backdrops == null) backdrops = new HashMap<>();
+		backdrops.put(key, on);
+	}
+
+	public boolean shadowOn(String key) {
+		Boolean b = shadows == null ? null : shadows.get(key);
+		return b == null || b;
+	}
+
+	public void setShadow(String key, boolean on) {
+		if (shadows == null) shadows = new HashMap<>();
+		shadows.put(key, on);
+	}
+
+	public float scale(String key) {
+		Float f = scales == null ? null : scales.get(key);
+		return f == null ? 1.0F : Math.max(0.5F, Math.min(2.0F, f));
+	}
+
+	public void setScale(String key, float v) {
+		if (scales == null) scales = new HashMap<>();
+		scales.put(key, Math.max(0.5F, Math.min(2.0F, v)));
 	}
 
 	public int[] offset(String key) {

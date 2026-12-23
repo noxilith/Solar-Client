@@ -13,6 +13,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class SplashRendererMixin {
 	@Inject(method = "extractRenderState", at = @At("HEAD"), cancellable = true)
 	private void solarclient$noSplash(GuiGraphicsExtractor graphics, int screenWidth, Font font, float alpha, CallbackInfo ci) {
-		ci.cancel();
+		if (gg.stier.solarclient.client.SolarConfig.get().menu) ci.cancel();
 	}
 }

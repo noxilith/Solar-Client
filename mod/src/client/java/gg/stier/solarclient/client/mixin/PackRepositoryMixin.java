@@ -40,7 +40,7 @@ public abstract class PackRepositoryMixin {
 
 				@Override
 				public Stream<PackResources> openResources(PackLocationInfo location, Pack.Metadata metadata) {
-					return Stream.of(new PathPackResources(location, root));
+					return Stream.of(new gg.stier.solarclient.client.SolarPackResources(location, root));
 				}
 			};
 			Pack pack = Pack.readMetaAndCreate(info, supplier, PackType.CLIENT_RESOURCES, new PackSelectionConfig(true, Pack.Position.TOP, true));

@@ -17,7 +17,7 @@ public abstract class ButtonPlainMixin {
 	@Inject(method = "extractContents", at = @At("HEAD"), cancellable = true)
 	private void solarclient$glass(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc == null || mc.gui == null || !(mc.gui.screen() instanceof TitleScreen || mc.gui.screen() instanceof gg.stier.solarclient.client.SolarStyled)) return;
+		if (mc == null || mc.gui == null || !((mc.gui.screen() instanceof TitleScreen && gg.stier.solarclient.client.SolarConfig.get().menu) || mc.gui.screen() instanceof gg.stier.solarclient.client.SolarStyled)) return;
 		AbstractWidget w = (AbstractWidget) (Object) this;
 		GlassButton.draw(graphics, w.getX(), w.getY(), w.getWidth(), w.getHeight(), w.getMessage(), w.isHoveredOrFocused(), w.isActive());
 		ci.cancel();

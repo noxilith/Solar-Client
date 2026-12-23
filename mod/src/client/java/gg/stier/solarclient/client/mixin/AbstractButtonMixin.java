@@ -16,7 +16,7 @@ public abstract class AbstractButtonMixin {
 	@Inject(method = "extractDefaultSprite", at = @At("HEAD"), cancellable = true)
 	private void solarclient$glass(GuiGraphicsExtractor graphics, CallbackInfo ci) {
 		Minecraft mc = Minecraft.getInstance();
-		if (mc == null || mc.gui == null || !(mc.gui.screen() instanceof TitleScreen || mc.gui.screen() instanceof gg.stier.solarclient.client.SolarStyled)) return;
+		if (mc == null || mc.gui == null || !((mc.gui.screen() instanceof TitleScreen && gg.stier.solarclient.client.SolarConfig.get().menu) || mc.gui.screen() instanceof gg.stier.solarclient.client.SolarStyled)) return;
 		AbstractButton b = (AbstractButton) (Object) this;
 		GlassButton.background(graphics, b.getX(), b.getY(), b.getWidth(), b.getHeight(), b.isHoveredOrFocused(), b.isActive());
 		ci.cancel();

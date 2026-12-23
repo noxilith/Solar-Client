@@ -25,7 +25,7 @@ public abstract class SpriteIconButtonMixin {
 
 	private static boolean solarclient$onTitle() {
 		Minecraft mc = Minecraft.getInstance();
-		return mc != null && mc.gui != null && mc.gui.screen() instanceof TitleScreen;
+		return mc != null && mc.gui != null && mc.gui.screen() instanceof TitleScreen && gg.stier.solarclient.client.SolarConfig.get().menu;
 	}
 
 	@Inject(method = "extractSprite", at = @At("HEAD"))

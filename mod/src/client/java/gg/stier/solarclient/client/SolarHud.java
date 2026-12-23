@@ -6,68 +6,139 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 
-/** The Solar HUD: a few lines of live info. The editor draws the same thing with sample values. */
+/** The HUD mods: FPS, coordinates, ping and movement state, each its own element with its own optional backdrop. */
 public final class SolarHud {
-	private static final int SUN = 0xFFFFAB2E;
 	private static final int TEXT = 0xFFFFFFFF;
-	private static final int DIM = 0xFFB8BCCB;
-	public static final int ORIGIN_X = 4;
-	public static final int ORIGIN_Y = 4;
-
-	private record Line(String text, int color) {}
+	private static final int BACKDROP = 0x8C25272C;
+	private static final int PAD_X = 4;
+	private static final int PAD_Y = 3;
 
 	private SolarHud() {}
 
-	private static List<Line> lines(boolean sample) {
+	/** Widest text each element is sized for, so a backdrop does not jitter as the numbers change. */
+	private static String template(HudElement e) {
+		return switch (e) {
+			case FPS -> "000 FPS";
+			case COORDS -> "XYZ -00000 000 -00000";
+			case PING -> "000 ms";
+			case STATE -> "[Crouching]";
+			default -> "";
+		};
+	}
+
+	private static List<String> lines(HudElement e, boolean sample) {
 		Minecraft mc = Minecraft.getInstance();
-		SolarConfig cfg = SolarConfig.get();
-		List<Line> out = new ArrayList<>();
-		out.add(new Line("Solar", SUN));
-		if (cfg.fps) out.add(new Line((sample ? 144 : mc.getFps()) + " FPS", TEXT));
-		if (cfg.coords) {
-			double x = sample || mc.player == null ? 128.0 : mc.player.getX();
-			double y = sample || mc.player == null ? 64.0 : mc.player.getY();
-			double z = sample || mc.player == null ? -256.0 : mc.player.getZ();
-			out.add(new Line(String.format("XYZ %.0f %.0f %.0f", x, y, z), DIM));
-		}
-		if (cfg.ping) {
-			if (sample) {
-				out.add(new Line("24 ms", DIM));
-			} else {
-				var conn = mc.getConnection();
-				var info = conn == null || mc.player == null ? null : conn.getPlayerInfo(mc.player.getUUID());
-				if (info != null && !mc.hasSingleplayerServer()) out.add(new Line(info.getLatency() + " ms", DIM));
+		boolean real = !sample && mc.player != null;
+		List<String> out = new ArrayList<>();
+		switch (e) {
+			case FPS -> out.add((real ? mc.getFps() : 144) + " FPS");
+			case COORDS -> out.add(real ? String.format("XYZ %.0f %.0f %.0f", mc.player.getX(), mc.player.getY(), mc.player.getZ()) : "XYZ 128 64 -256");
+			case PING -> {
+				if (!real) {
+					out.add("24 ms");
+				} else {
+					var conn = mc.getConnection();
+					var info = conn == null ? null : conn.getPlayerInfo(mc.player.getUUID());
+					if (info != null && !mc.hasSingleplayerServer()) out.add(info.getLatency() + " ms");
+				}
+			}
+			case STATE -> {
+				// one line that switches with what the player is doing
+				if (!real) out.add("[Sprinting]");
+				else if (mc.player.getAbilities().flying) out.add("[Flying]");
+				else if (mc.player.isCrouching()) out.add("[Crouching]");
+				else if (mc.player.isSprinting()) out.add("[Sprinting]");
+			}
+			default -> {
 			}
 		}
 		return out;
 	}
 
-	/** Size of the HUD block (for the editor's box). */
-	public static int[] size(Font font) {
-		List<Line> lines = lines(true);
-		int w = 0;
-		for (Line l : lines) w = Math.max(w, font.width(l.text));
-		return new int[] {w + 2, lines.size() * (font.lineHeight + 2)};
+	private static int lerp(int a, int b, float t) {
+		t = Math.max(0f, Math.min(1f, t));
+		int ar = a >> 16 & 0xFF, ag = a >> 8 & 0xFF, ab = a & 0xFF;
+		int br = b >> 16 & 0xFF, bg = b >> 8 & 0xFF, bb = b & 0xFF;
+		return 0xFF000000 | Math.round(ar + (br - ar) * t) << 16 | Math.round(ag + (bg - ag) * t) << 8 | Math.round(ab + (bb - ab) * t);
 	}
 
-	private static void draw(GuiGraphicsExtractor g, int x, int y, boolean sample) {
-		var font = Minecraft.getInstance().font;
-		int line = font.lineHeight + 2;
-		for (Line l : lines(sample)) {
-			g.text(font, l.text, x, y, l.color, true);
-			y += line;
+	private static final int YELLOW = 0xFFFFD84A;
+	private static final int RED = 0xFFFF4B4B;
+
+	/** White when things are good, then yellow, then red as they get worse. */
+	private static int color(HudElement e, boolean sample) {
+		Minecraft mc = Minecraft.getInstance();
+		SolarConfig c = SolarConfig.get();
+		if (sample || mc.player == null) return TEXT;
+		if (e == HudElement.FPS && c.fpsColor) {
+			int fps = mc.getFps();
+			// 60+ white, 40 yellow, 20 and under red
+			return fps >= 40 ? lerp(YELLOW, TEXT, (fps - 40) / 20f) : lerp(RED, YELLOW, (fps - 20) / 20f);
+		}
+		if (e == HudElement.PING && c.pingColor) {
+			var conn = mc.getConnection();
+			var info = conn == null ? null : conn.getPlayerInfo(mc.player.getUUID());
+			if (info == null) return TEXT;
+			int ping = info.getLatency();
+			// under 60 white, 120 yellow, 200 and over red
+			return ping <= 120 ? lerp(TEXT, YELLOW, (ping - 60) / 60f) : lerp(YELLOW, RED, (ping - 120) / 80f);
+		}
+		return TEXT;
+	}
+
+	private static boolean enabled(HudElement e) {
+		SolarConfig c = SolarConfig.get();
+		return switch (e) {
+			case FPS -> c.fps;
+			case COORDS -> c.coords;
+			case PING -> c.ping;
+			case STATE -> c.state;
+			default -> false;
+		};
+	}
+
+	private static int lineCount(HudElement e) {
+		return 1;
+	}
+
+	/** Size of an element's box (backdrop included), as the editor shows it. */
+	public static int[] size(HudElement e, Font font) {
+		return new int[] {font.width(template(e)) + PAD_X * 2, boxHeight(font, lineCount(e))};
+	}
+
+	private static int boxHeight(Font font, int lines) {
+		return lines * (font.lineHeight + 1) + PAD_Y * 2 - 1;
+	}
+
+	private static void draw(GuiGraphicsExtractor g, HudElement e, int x, int y, boolean sample) {
+		List<String> lines = lines(e, sample);
+		if (lines.isEmpty()) return;
+		Font font = Minecraft.getInstance().font;
+		int w = font.width(template(e)) + PAD_X * 2;
+		if (SolarConfig.get().backdropOn(e.key)) g.fill(x, y, x + w, y + boxHeight(font, lines.size()), BACKDROP);
+		int ty = y + PAD_Y;
+		for (String s : lines) {
+			g.text(font, s, x + PAD_X, ty, color(e, sample), SolarConfig.get().shadowOn(e.key));
+			ty += font.lineHeight + 1;
 		}
 	}
 
-	public static void drawPreview(GuiGraphicsExtractor g, int x, int y) {
-		draw(g, x, y, true);
+	public static void drawPreview(GuiGraphicsExtractor g, HudElement e, int x, int y) {
+		draw(g, e, x, y, true);
 	}
 
 	public static void drawHud(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
-		if (!SolarConfig.get().hud || mc.player == null || mc.getDebugOverlay().showDebugScreen()) return;
+		if (mc.player == null || mc.getDebugOverlay().showDebugScreen()) return;
 		if (mc.gui.screen() instanceof SolarEditScreen) return; // the editor draws its own preview
-		int[] off = HudElement.SOLAR.offset();
-		draw(g, ORIGIN_X + off[0], ORIGIN_Y + off[1], false);
+		for (HudElement e : HudElement.values()) {
+			if (e == HudElement.BOSSBAR || e == HudElement.SCOREBOARD || !enabled(e)) continue;
+			HudElement.Box b = e.box(mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
+			g.pose().pushMatrix();
+			g.pose().translate(b.x(), b.y());
+			g.pose().scale(e.scale(), e.scale());
+			draw(g, e, 0, 0, false);
+			g.pose().popMatrix();
+		}
 	}
 }
