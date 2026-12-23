@@ -565,6 +565,12 @@ async fn auth_begin(app: tauri::AppHandle) -> Result<auth::DeviceCode, String> {
 }
 
 #[tauri::command]
+async fn auth_begin_browser(app: tauri::AppHandle) -> Result<String, String> {
+    let ev = events(app);
+    flat(tauri::async_runtime::spawn_blocking(move || auth::begin_browser(ev)).await)
+}
+
+#[tauri::command]
 fn auth_accounts() -> Vec<auth::AccountSummary> {
     auth::accounts()
 }
@@ -704,6 +710,7 @@ fn main() {
             trash_purge,
             tray_available,
             auth_restore,
+            auth_begin_browser,
             auth_begin,
             auth_cancel,
             auth_accounts,

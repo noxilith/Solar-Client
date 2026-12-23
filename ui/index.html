@@ -322,6 +322,7 @@
 
           <div id="acct-login">
             <button id="ms-login" class="primary-sm">Log in with Microsoft</button>
+            <button id="ms-code" class="ghost" title="Sign in on any device with a short code">Use a code instead</button>
             <button id="show-setup" class="link">Azure client ID</button>
           </div>
 
@@ -335,6 +336,13 @@
               <input id="client-id" type="text" placeholder="00000000-0000-0000-0000-000000000000" spellcheck="false" />
             </label>
             <button id="save-client" class="ghost">Save</button>
+          </div>
+
+          <div id="acct-browser" class="hidden">
+            <p class="muted">Finish signing in in the browser window that just opened. Passkeys, Windows Hello and security keys all work there.</p>
+            <p class="muted">Waiting for you to sign in…</p>
+            <button id="browser-again" class="ghost">Open the page again</button>
+            <button id="cancel-login-b" class="ghost">Cancel</button>
           </div>
 
           <div id="acct-code" class="hidden">

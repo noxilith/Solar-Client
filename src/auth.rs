@@ -27,6 +27,7 @@ const XBL_URL: &str = "https://user.auth.xboxlive.com/user/authenticate";
 const XSTS_URL: &str = "https://xsts.auth.xboxlive.com/xsts/authorize";
 const MC_LOGIN_URL: &str = "https://api.minecraftservices.com/authentication/login_with_xbox";
 const MC_PROFILE_URL: &str = "https://api.minecraftservices.com/minecraft/profile";
+const AUTHORIZE_URL: &str = "https://login.microsoftonline.com/consumers/oauth2/v2.0/authorize";
 const SCOPE: &str = "XboxLive.signin offline_access";
 
 struct Session {
@@ -177,7 +178,13 @@ fn save_store(st: &Store) -> Result<()> {
 // --------------------------------------------------------------------- http
 
 fn http() -> ureq::Agent {
-    ureq::Agent::new_with_config(ureq::config::Config::builder().http_status_as_error(false).build())
+    // Without timeouts one stalled request leaves the login spinning forever.
+    ureq::Agent::new_with_config(
+        ureq::config::Config::builder()
+            .http_status_as_error(false)
+            .timeout_global(Some(Duration::from_secs(30)))
+            .build(),
+    )
 }
 
 pub(crate) fn enc(s: &str) -> String {
@@ -442,6 +449,7 @@ pub fn begin(events: Events) -> Result<DeviceCode> {
         let fail = |msg: String| {
             let _ = events.emit("auth-error", msg);
         };
+        let mut net_errors = 0;
         loop {
             thread::sleep(Duration::from_secs(interval));
             if POLL_GEN.load(Ordering::SeqCst) != generation {
@@ -461,8 +469,15 @@ pub fn begin(events: Events) -> Result<DeviceCode> {
             );
             let (st, tok) = match res {
                 Ok(r) => r,
-                Err(_) => continue, // network hiccup, try again
+                Err(e) => {
+                    net_errors += 1;
+                    if net_errors >= 6 {
+                        return fail(format!("Could not reach Microsoft: {e:#}"));
+                    }
+                    continue; // network hiccup, try again
+                }
             };
+            net_errors = 0;
             if st == 200 {
                 let result = session_from_token_response(&agent, &tok, "").and_then(|s| store(&agent, s));
                 if POLL_GEN.load(Ordering::SeqCst) != generation {
@@ -491,6 +506,160 @@ pub fn begin(events: Events) -> Result<DeviceCode> {
     });
 
     Ok(code)
+}
+
+fn random_b64(n: usize) -> Result<String> {
+    let mut buf = vec![0u8; n];
+    getrandom::fill(&mut buf).map_err(|e| anyhow!("no secure random source: {e}"))?;
+    Ok(base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(buf))
+}
+
+fn query_param(query: &str, key: &str) -> Option<String> {
+    query.split('&').find_map(|kv| {
+        let (k, v) = kv.split_once('=')?;
+        if k != key {
+            return None;
+        }
+        let v = v.replace('+', " ");
+        let b = v.as_bytes();
+        let mut out = Vec::with_capacity(b.len());
+        let mut i = 0;
+        while i < b.len() {
+            if b[i] == b'%' && i + 2 < b.len() {
+                if let Some(x) = v.get(i + 1..i + 3).and_then(|h| u8::from_str_radix(h, 16).ok()) {
+                    out.push(x);
+                    i += 3;
+                    continue;
+                }
+            }
+            out.push(b[i]);
+            i += 1;
+        }
+        Some(String::from_utf8_lossy(&out).into_owned())
+    })
+}
+
+fn reply_page(stream: &mut std::net::TcpStream, ok: bool) {
+    use std::io::Write;
+    let (title, text) = if ok {
+        ("You're signed in", "You can close this tab and go back to Solar Client.")
+    } else {
+        ("Sign-in failed", "Go back to Solar Client for details, then try again.")
+    };
+    let body = format!(
+        "<!doctype html><meta charset=utf-8><title>Solar Client</title><body style=\"font-family:system-ui;background:#0b0c12;color:#eee;display:grid;place-items:center;height:100vh;margin:0\"><div style=\"text-align:center\"><h2 style=\"color:#ffab2e\">{title}</h2><p>{text}</p></div>"
+    );
+    let _ = write!(
+        stream,
+        "HTTP/1.1 200 OK\r\nContent-Type: text/html; charset=utf-8\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{}",
+        body.len(),
+        body
+    );
+}
+
+/// Normal browser sign-in (authorization code + PKCE on a loopback port). Returns the URL to open.
+pub fn begin_browser(events: Events) -> Result<String> {
+    use std::io::{BufRead, BufReader};
+    let client = client_id().ok_or_else(|| anyhow!("Set your Azure client ID first"))?;
+    let listener = std::net::TcpListener::bind("127.0.0.1:0").context("could not open a local port for the sign-in")?;
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
+    let redirect = format!("http://localhost:{port}");
+    let verifier = random_b64(48)?;
+    let state = random_b64(16)?;
+    let challenge = {
+        use sha2::{Digest, Sha256};
+        base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(Sha256::digest(verifier.as_bytes()))
+    };
+    let url = format!(
+        "{AUTHORIZE_URL}?client_id={}&response_type=code&redirect_uri={}&response_mode=query&scope={}&state={}&code_challenge={}&code_challenge_method=S256&prompt=select_account",
+        enc(&client),
+        enc(&redirect),
+        enc(SCOPE),
+        enc(&state),
+        enc(&challenge),
+    );
+    let generation = POLL_GEN.fetch_add(1, Ordering::SeqCst) + 1;
+    let deadline = Instant::now() + Duration::from_secs(300);
+
+    thread::spawn(move || {
+        let fail = |msg: String| {
+            let _ = events.emit("auth-error", msg);
+        };
+        loop {
+            if POLL_GEN.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            if Instant::now() > deadline {
+                return fail("Sign-in timed out. Try again, or use a code instead.".into());
+            }
+            let mut stream = match listener.accept() {
+                Ok((s, _)) => s,
+                Err(_) => {
+                    thread::sleep(Duration::from_millis(200));
+                    continue;
+                }
+            };
+            let _ = stream.set_nonblocking(false);
+            let _ = stream.set_read_timeout(Some(Duration::from_secs(5)));
+            let mut line = String::new();
+            if BufReader::new(&stream).read_line(&mut line).is_err() {
+                continue;
+            }
+            let query = line.split_whitespace().nth(1).and_then(|t| t.split_once('?')).map(|(_, q)| q.to_string());
+            let Some(query) = query else {
+                reply_page(&mut stream, false); // favicon and other stray requests
+                continue;
+            };
+            if let Some(err) = query_param(&query, "error") {
+                reply_page(&mut stream, false);
+                let desc = query_param(&query, "error_description").unwrap_or_default();
+                let desc = desc.lines().next().unwrap_or("").to_string();
+                return fail(format!("Microsoft sign-in failed: {err}. {desc}"));
+            }
+            if query_param(&query, "state").as_deref() != Some(state.as_str()) {
+                reply_page(&mut stream, false);
+                continue;
+            }
+            let Some(code) = query_param(&query, "code") else {
+                reply_page(&mut stream, false);
+                continue;
+            };
+            let agent = http();
+            let result = form_post(
+                &agent,
+                TOKEN_URL,
+                &[
+                    ("client_id", &client),
+                    ("grant_type", "authorization_code"),
+                    ("code", &code),
+                    ("redirect_uri", &redirect),
+                    ("code_verifier", &verifier),
+                    ("scope", SCOPE),
+                ],
+            )
+            .and_then(|(st, tok)| {
+                if st != 200 {
+                    bail!("{}", tok["error_description"].as_str().unwrap_or("Microsoft refused the sign-in").lines().next().unwrap_or(""));
+                }
+                session_from_token_response(&agent, &tok, "")
+            })
+            .and_then(|s| store(&agent, s));
+            reply_page(&mut stream, result.is_ok());
+            if POLL_GEN.load(Ordering::SeqCst) != generation {
+                return;
+            }
+            match result {
+                Ok(account) => {
+                    let _ = events.emit("auth-success", account);
+                }
+                Err(e) => fail(format!("{e:#}")),
+            }
+            return;
+        }
+    });
+
+    Ok(url)
 }
 
 pub fn cancel() {
@@ -641,6 +810,15 @@ pub fn reset_skin() -> Result<AccountInfo> {
 
 #[cfg(test)]
 mod skin_tests {
+    #[test]
+    fn parses_redirect_query() {
+        let q = "code=M.C5%2Fabc%3Dd&state=x+y&error_description=bad%20thing";
+        assert_eq!(super::query_param(q, "code").as_deref(), Some("M.C5/abc=d"));
+        assert_eq!(super::query_param(q, "state").as_deref(), Some("x y"));
+        assert_eq!(super::query_param(q, "error_description").as_deref(), Some("bad thing"));
+        assert_eq!(super::query_param(q, "nope"), None);
+    }
+
     use super::*;
 
     #[test]

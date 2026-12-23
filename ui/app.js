@@ -72,8 +72,7 @@ function setAccount(acc) {
   auth.adding = false;
   loadAccounts();
   window.dispatchEvent(new Event("solar-account"));
-  $("acct-code").classList.add("hidden");
-  $("acct-login").classList.remove("hidden");
+  loginPanel("start");
   refreshUser();
 }
 
@@ -88,6 +87,7 @@ async function refreshClientIdUi() {
   const has = await invoke("auth_has_client_id");
   $("acct-setup").classList.toggle("hidden", has);
   $("ms-login").classList.toggle("hidden", !has);
+  $("ms-code").classList.toggle("hidden", !has);
   const builtin = await invoke("auth_client_builtin");
   $("show-setup").textContent = has ? "Azure client ID" : "";
   $("show-setup").classList.toggle("hidden", !has || builtin);
@@ -104,24 +104,46 @@ $("save-client").addEventListener("click", async () => {
   } catch (e) { showError(String(e)); }
 });
 
-$("ms-login").addEventListener("click", async () => {
+let loginUrl = "";
+function loginPanel(which) {
+  $("acct-login").classList.toggle("hidden", which !== "start");
+  $("acct-browser").classList.toggle("hidden", which !== "browser");
+  $("acct-code").classList.toggle("hidden", which !== "code");
+}
+
+async function startBrowserLogin() {
+  showError("");
+  try {
+    loginUrl = await invoke("auth_begin_browser");
+    loginPanel("browser");
+    invoke("open_url", { url: loginUrl }).catch((e) => showError(String(e)));
+    return true;
+  } catch (e) { showError(String(e)); toast(String(e), "err"); return false; }
+}
+
+async function startCodeLogin() {
   showError("");
   try {
     const dc = await invoke("auth_begin");
     $("user-code").textContent = dc.user_code;
     $("verify-link").textContent = dc.verification_uri;
     $("verify-link").dataset.url = dc.verification_uri;
-    $("acct-login").classList.add("hidden");
-    $("acct-code").classList.remove("hidden");
+    loginPanel("code");
     invoke("open_url", { url: dc.verification_uri }).catch(() => {});
-  } catch (e) { showError(String(e)); }
-});
+    return true;
+  } catch (e) { showError(String(e)); toast(String(e), "err"); return false; }
+}
 
-$("cancel-login").addEventListener("click", async () => {
+async function cancelLogin() {
   await invoke("auth_cancel");
-  $("acct-code").classList.add("hidden");
-  $("acct-login").classList.remove("hidden");
-});
+  loginPanel("start");
+}
+
+$("ms-login").addEventListener("click", startBrowserLogin);
+$("ms-code").addEventListener("click", startCodeLogin);
+$("browser-again").addEventListener("click", () => loginUrl && invoke("open_url", { url: loginUrl }).catch(() => {}));
+$("cancel-login").addEventListener("click", cancelLogin);
+$("cancel-login-b").addEventListener("click", cancelLogin);
 
 $("ms-logout").addEventListener("click", async () => {
   await invoke("auth_logout");
@@ -137,9 +159,9 @@ document.addEventListener("click", (e) => {
 
 listen("auth-success", ({ payload }) => { showError(""); setAccount(payload); });
 listen("auth-error", ({ payload }) => {
-  $("acct-code").classList.add("hidden");
-  $("acct-login").classList.remove("hidden");
+  loginPanel("start");
   showError(payload);
+  toast(payload, "err", 7000);
 });
 
 refreshClientIdUi();
@@ -1443,18 +1465,24 @@ $("acct-offline-btn").addEventListener("click", async () => {
   setAccount(null);
 });
 
-$("account-chip").addEventListener("click", () => {
+$("account-chip").addEventListener("click", async () => {
+  if (!auth.account && !auth.list.length) {
+    if (!(await invoke("auth_has_client_id").catch(() => false))) { auth.adding = true; refreshUser(); showTab("settings"); return; }
+    if (await startBrowserLogin()) toast("Finish signing in in your browser", "ok", 6000);
+    return;
+  }
   const items = auth.list.map((a) => ({ k: "acct", uuid: a.uuid, label: a.name, on: a.active }));
   popMenu($("account-chip"), [
     ...(items.length ? [{ title: "Accounts", items }] : []),
     { items: [
-      { k: "manage", label: auth.list.length ? "Manage accounts" : "Log in" },
+      { k: "manage", label: "Manage accounts" },
+      { k: "add", label: "Add account" },
       ...(auth.account ? [{ k: "offline", label: "Play offline" }] : []),
     ] },
   ], async (it) => {
     if (it.k === "acct") { if (!auth.account || auth.account.uuid !== it.uuid) switchAccount(it.uuid); return; }
     if (it.k === "offline") { try { await invoke("auth_go_offline"); } catch {} return setAccount(null); }
-    if (!auth.list.length) auth.adding = true;
+    if (it.k === "add") { auth.adding = true; refreshUser(); showTab("settings"); startBrowserLogin(); return; }
     refreshUser();
     showTab("settings");
   }, { right: true });
@@ -2043,12 +2071,19 @@ async function renderWelcome() {
     const box = $("wz-account");
     const drawChoices = () => {
       if (auth.account) { box.innerHTML = `<div class="card wz-ok">Logged in as <b></b></div>`; box.querySelector("b").textContent = auth.account.name; return; }
-      box.innerHTML = `<div class="btn-row"><button id="wz-login" class="primary-sm">Log in with Microsoft</button><button id="wz-offline" class="ghost">Play offline</button></div>
+      box.innerHTML = `<div class="btn-row"><button id="wz-login" class="primary-sm">Log in with Microsoft</button><button id="wz-code" class="ghost">Use a code</button><button id="wz-offline" class="ghost">Play offline</button></div>
         <div id="wz-login-info" class="muted"></div>
         <div id="wz-offline-box" class="${wz.mode === "offline" ? "" : "hidden"}"><label class="field">Offline name<input id="wz-name" type="text" maxlength="16" spellcheck="false" /></label><p class="muted">Works for singleplayer and offline-mode servers.</p></div>`;
       $("wz-name") && ($("wz-name").value = $("username").value || "Player");
       $("wz-offline").addEventListener("click", () => { wz.mode = "offline"; $("wz-offline-box").classList.remove("hidden"); $("wz-name").value = $("username").value || "Player"; $("wz-name").focus(); });
       $("wz-login").addEventListener("click", async () => {
+        $("wz-login-info").textContent = "Opening your browser… finish signing in there.";
+        try {
+          const url = await invoke("auth_begin_browser");
+          invoke("open_url", { url }).catch(() => {});
+        } catch (e) { $("wz-login-info").textContent = String(e); }
+      });
+      $("wz-code").addEventListener("click", async () => {
         $("wz-login-info").textContent = "Contacting Microsoft…";
         try {
           const dc = await invoke("auth_begin");
