@@ -60,6 +60,7 @@
 - **Loaders.** Fabric, Quilt, Forge and NeoForge, plus plain vanilla. Forge and NeoForge are installed for you.
 - **Smart defaults.** A new Fabric instance comes with a tuned set of performance mods and their configs. Memory is picked from your hardware, with Java arguments tuned for the game.
 - **Shared `options.txt`.** Video, sound and key settings are shared between instances by default, so a new instance feels like your last one. Switch it off per instance when you want it separate.
+- **Built-in Solar Client mod.** Fabric instances on Minecraft 26.3 can load a small built-in mod (HUD and branding). It is loaded by a JVM agent, never copied into your mods folder, and can be switched off per instance.
 - **Per-instance settings.** Window size, JVM and game arguments, and optional commands before launch and after exit.
 
 ### Mods, packs and shaders
@@ -109,6 +110,8 @@ To build the Windows installer yourself, install the Tauri CLI and run it on Win
 cargo install tauri-cli --version "^2" --locked
 cargo tauri build --bundles nsis
 ```
+
+The built-in mod and its agent are built with JDK 25 by `scripts/build-solar-mod.sh` (CI does this before the installer). A plain `cargo build` works without them and ships without the mod.
 
 Pushing a tag such as `v0.1.0` builds the installer on GitHub Actions and publishes it as a release (see [`.github/workflows/release.yml`](.github/workflows/release.yml)).
 

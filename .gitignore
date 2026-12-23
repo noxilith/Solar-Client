@@ -2,3 +2,8 @@
 /gen
 .astralis/
 .env
+/mod/.gradle
+/mod/build
+/mod/.idea
+/assets/solar-mod/*.jar
+/agent/build

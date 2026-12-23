@@ -595,6 +595,14 @@ $("inst-icon-file").addEventListener("change", async () => {
 });
 $("inst-name").addEventListener("input", () => { if (iconDraft.kind !== "png") drawIconDraft(); });
 
+// The built-in mod exists for Fabric on Minecraft 26.3 only.
+function syncSolarRow() {
+  const ok = $("inst-loader").value === "fabric" && /^26\.3(\.|$)/.test($("inst-version").value);
+  $("inst-solar-row").classList.toggle("hidden", !ok);
+}
+$("inst-loader").addEventListener("change", syncSolarRow);
+$("inst-version").addEventListener("change", syncSolarRow);
+
 async function openModal(instance) {
   inst.editing = instance;
   iconDraft = { kind: instance ? "keep" : "default" };
@@ -613,6 +621,7 @@ async function openModal(instance) {
   drawIconDraft();
   $("inst-group").value = instance?.group ?? "";
   $("inst-share").checked = instance ? !!instance.shared_options : true;
+  $("inst-solar").checked = instance ? instance.solar_mod !== false : true;
   $("group-list").innerHTML = [...new Set(inst.list.map((i) => i.group).filter(Boolean))].map((g) => `<option value="${g.replace(/"/g, "&quot;")}">`).join("");
   await fillJava(instance?.java_path ?? "");
   $("inst-loader").value = instance?.loader ?? settings?.default_loader ?? "fabric";
@@ -624,12 +633,13 @@ async function openModal(instance) {
     $("modal-error").textContent = state.manifest ? "" : "Could not load the version list. Check your connection.";
   }
   fillVersions(instance?.version_id);
+  syncSolarRow();
   $("inst-name").focus();
 }
 
 const closeModal = () => $("modal").classList.add("hidden");
 
-$("inst-snapshots").addEventListener("change", () => fillVersions($("inst-version").value));
+$("inst-snapshots").addEventListener("change", () => { fillVersions($("inst-version").value); syncSolarRow(); });
 $("modal-cancel").addEventListener("click", closeModal);
 $("modal-delete").addEventListener("click", deleteInstance);
 $("modal").addEventListener("click", (e) => { if (e.target === $("modal")) closeModal(); });
@@ -684,7 +694,7 @@ $("modal-save").addEventListener("click", async () => {
     if (iconDraft.kind === "png") await invoke("instances_upload_icon", { id: saved_.id, png: iconDraft.value });
     else if (iconDraft.kind === "preset") await invoke("instances_set_icon", { id: saved_.id, preset: iconDraft.value });
     else if (iconDraft.kind === "default" && inst.editing) await invoke("instances_set_icon", { id: saved_.id, preset: "" });
-    await invoke("instances_set_extras", { id: saved_.id, group: $("inst-group").value, javaPath: javaChoice(), sharedOptions: $("inst-share").checked });
+    await invoke("instances_set_extras", { id: saved_.id, group: $("inst-group").value, javaPath: javaChoice(), sharedOptions: $("inst-share").checked, solarMod: $("inst-solar").checked });
     let note = "";
     if (migrate) {
       $("modal-error").textContent = "Updating mods and packs…";

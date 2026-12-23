@@ -1,0 +1,22 @@
+{
+	"required": false,
+	"package": "gg.stier.solarclient.client.mixin",
+	"compatibilityLevel": "JAVA_25",
+	"client": [
+		"HudMixin",
+		"LogoRendererMixin",
+		"SplashRendererMixin",
+		"ScreenMixin",
+		"OptionsMixin",
+		"ButtonPlainMixin",
+		"AbstractButtonMixin",
+		"PackRepositoryMixin",
+		"SpriteIconButtonMixin",
+		"TitleScreenMixin",
+		"HudMovesMixin",
+		"KeyboardHandlerMixin"
+	],
+	"injectors": {
+		"defaultRequire": 0
+	}
+}

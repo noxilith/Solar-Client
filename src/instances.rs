@@ -62,6 +62,13 @@ pub struct Instance {
     /// Uses the one `options.txt` shared by all instances that have this switched on.
     #[serde(default)]
     pub shared_options: bool,
+    /// Loads Solar Client's built-in Fabric mod (only takes effect where it is supported).
+    #[serde(default = "yes")]
+    pub solar_mod: bool,
+}
+
+fn yes() -> bool {
+    true
 }
 
 fn vanilla() -> String {
@@ -218,6 +225,7 @@ pub fn create_with(
         icon: None,
         settings: InstanceSettings::default(),
         shared_options: false,
+        solar_mod: true,
     };
     save(&inst)?;
     fs::create_dir_all(game_dir(&inst.id)?)?;
@@ -261,7 +269,7 @@ pub fn delete(id: &str) -> Result<()> {
 }
 
 /// Group and Java override. Empty strings clear them.
-pub fn set_extras(id: &str, group: &str, java_path: &str, shared_options: bool) -> Result<Instance> {
+pub fn set_extras(id: &str, group: &str, java_path: &str, shared_options: bool, solar_mod: bool) -> Result<Instance> {
     let mut inst = get(id)?;
     let group = group.trim();
     if group.chars().count() > 32 {
@@ -274,6 +282,7 @@ pub fn set_extras(id: &str, group: &str, java_path: &str, shared_options: bool) 
     }
     inst.java_path = (!java.is_empty()).then(|| java.to_string());
     inst.shared_options = shared_options;
+    inst.solar_mod = solar_mod;
     save(&inst)?;
     Ok(inst)
 }
@@ -617,9 +626,9 @@ mod tests {
         let url = "https://piston-meta.mojang.com/v1/packages/x/1.21.4.json";
         let a = create("Mgmt Test", "1.21.4", url, "vanilla", None).unwrap();
         fs::write(game_dir(&a.id).unwrap().join("options.txt"), "hello").unwrap();
-        let g = set_extras(&a.id, "Favorites", "", false).unwrap();
+        let g = set_extras(&a.id, "Favorites", "", false, true).unwrap();
         assert_eq!(g.group.as_deref(), Some("Favorites"));
-        assert!(set_extras(&a.id, "", "/no/such/java", false).is_err());
+        assert!(set_extras(&a.id, "", "/no/such/java", false, true).is_err());
         let st = set_settings(&a.id, InstanceSettings { width: Some(100), pre_launch: Some("  echo hi ".into()), jvm_args: Some("-Dx=1".into()), ..Default::default() }).unwrap().settings;
         assert_eq!((st.width, st.pre_launch.as_deref()), (Some(320), Some("echo hi")));
         assert!(set_settings(&a.id, InstanceSettings { jvm_args: Some("x".repeat(3000)), ..Default::default() }).is_err());

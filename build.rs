@@ -1,6 +1,16 @@
 use std::{env, fs};
 
 fn main() {
+    // The built-in mod and agent jars are embedded when present (scripts/build-solar-mod.sh); a plain
+    // `cargo build` without them still works and simply ships without the mod.
+    println!("cargo:rerun-if-changed=assets/solar-mod");
+    for name in ["solar-agent.jar", "solarclient-mod.jar"] {
+        let path = std::path::Path::new("assets/solar-mod").join(name);
+        if !path.exists() {
+            let _ = fs::create_dir_all("assets/solar-mod");
+            let _ = fs::write(&path, b"");
+        }
+    }
     // Official builds embed the CurseForge API key so players don't need their own.
     // Set SOLAR_CF_KEY in the environment, or put `SOLAR_CF_KEY=...` in a gitignored `.env` file.
     println!("cargo:rerun-if-changed=.env");

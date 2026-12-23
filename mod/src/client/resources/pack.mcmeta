@@ -1,0 +1,10 @@
+{
+  "pack": {
+    "description": "Solar Client",
+    "min_format": [
+      88,
+      0
+    ],
+    "max_format": 104
+  }
+}

@@ -534,6 +534,8 @@ pub struct Opts {
     pub label: String,
     /// Copy the shared options.txt in before launch and back after exit.
     pub shared_options: bool,
+    /// (agent jar, mod jar) of the built-in Solar Client mod, when it should load.
+    pub solar_mod: Option<(std::path::PathBuf, std::path::PathBuf)>,
     /// Per-instance overrides of the global settings.
     pub ov: crate::instances::InstanceSettings,
 }
@@ -563,6 +565,11 @@ pub fn launch(app: Events, instance_id: String, username: String) -> Result<()> 
         instance_id: Some(instance_id.clone()),
         label: format!("{} {}", inst.name, inst.version_id),
         shared_options: inst.shared_options,
+        solar_mod: if inst.solar_mod && crate::solar_mod::supported(&inst.loader, &inst.version_id) {
+            crate::solar_mod::prepare()
+        } else {
+            None
+        },
         ov: inst.settings.clone(),
     };
     launch_with(app, inst.version_id, inst.version_url, username, memory, game_dir, loader, opts)?;
@@ -874,6 +881,9 @@ fn launch_inner(
             .map(String::from),
         );
     }
+    if let Some((agent, modjar)) = &opts.solar_mod {
+        front.push(format!("-javaagent:{}={}", agent.display(), modjar.display()));
+    }
     front.extend(opts.ov.jvm_args.as_deref().unwrap_or(&settings.jvm_args).split_whitespace().map(String::from));
     jvm_args.splice(0..0, front);
     if let Some(arg) = log_arg {
@@ -989,7 +999,7 @@ mod tests {
         let events = Events::new(|name, payload| {
             if name == "game-log" {
                 let line = payload.to_string();
-                if ["Loading Minecraft", "Fabric", "Quilt", "orge", "ModLauncher", "Exception", "ERROR", "FATAL"].iter().any(|k| line.contains(k)) {
+                if ["Loading Minecraft", "olar", "ixin", "Fabric", "Quilt", "orge", "ModLauncher", "Exception", "ERROR", "FATAL"].iter().any(|k| line.contains(k)) {
                     println!("[game] {line}");
                 }
             } else {

@@ -1,0 +1,1 @@
+Premain-Class: gg.stier.solarclient.agent.SolarAgent
